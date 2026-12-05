@@ -1902,6 +1902,21 @@ namespace WordPadClone.Controls
 			return Math.Max(4f, num4 - current);
 		}
 
+		private static bool TableHasVerticalMerges(Paragraph p)
+		{
+			if (p == null || p.TableCells == null) return false;
+			for (int r = 0; r < p.TableCells.Length; r++)
+			{
+				if (p.TableCells[r] == null) continue;
+				for (int c = 0; c < p.TableCells[r].Length; c++)
+				{
+					TableCell cell = p.TableCells[r][c];
+					if (cell != null && cell.RowSpan > 1) return true;
+				}
+			}
+			return false;
+		}
+
 		private void AddTable(int paragraphIndex, Paragraph p, ref LayoutPage page, ref float y, float pageW, float bodyLeft, float top, float right, float bottom, float contentW)
 		{
 			p.EnsureTableCells();
@@ -1946,28 +1961,30 @@ namespace WordPadClone.Controls
 					rowHeights[r] = Math.Max(rowHeights[r], lineHeight + 8f);
 				}
 			}
-			bool canSplit = !p.RepeatTableHeader && !TableHasMergedCells(p);
+			bool canSplit = !TableHasVerticalMerges(p);
 			if (!canSplit)
 			{
 				float totalHeight = 0f;
 				for (int r = 0; r < num2; r++) totalHeight += rowHeights[r];
 				if (y + totalHeight > page.BodyBottom) AdvanceFlow(ref page, ref y);
-				AddTableFragment(paragraphIndex, p, page, y, 0, num2, num, num3, rowHeights, contentW);
+				AddTableFragment(paragraphIndex, p, page, y, 0, num2, num, num3, rowHeights, contentW, false);
 				y += totalHeight + 6f;
 				return;
 			}
 			int firstRow = 0;
 			while (firstRow < num2)
 			{
-				float available = page.BodyBottom - y;
+				bool repeatHeader = p.RepeatTableHeader && firstRow > 0;
+				float headerHeight = repeatHeader ? rowHeights[0] : 0f;
+				float available = page.BodyBottom - y - headerHeight;
 				if (available < rowHeights[firstRow] + 1f && y > page.BodyTop + 1f)
 				{
 					AdvanceFlow(ref page, ref y);
 					continue;
 				}
 				int endRow = firstRow;
-				float fragmentHeight = 0f;
-				while (endRow < num2 && fragmentHeight + rowHeights[endRow] <= available + 0.5f)
+				float fragmentHeight = headerHeight;
+				while (endRow < num2 && fragmentHeight + rowHeights[endRow] <= page.BodyBottom - y + 0.5f)
 				{
 					fragmentHeight += rowHeights[endRow];
 					endRow++;
@@ -1975,9 +1992,9 @@ namespace WordPadClone.Controls
 				if (endRow == firstRow)
 				{
 					endRow = firstRow + 1;
-					fragmentHeight = rowHeights[firstRow];
+					fragmentHeight = headerHeight + rowHeights[firstRow];
 				}
-				AddTableFragment(paragraphIndex, p, page, y, firstRow, endRow, num, num3, rowHeights, contentW);
+				AddTableFragment(paragraphIndex, p, page, y, firstRow, endRow, num, num3, rowHeights, contentW, repeatHeader);
 				y += fragmentHeight + 6f;
 				firstRow = endRow;
 				if (firstRow < num2) AdvanceFlow(ref page, ref y);
@@ -1985,9 +2002,12 @@ namespace WordPadClone.Controls
 		}
 
 		private void AddTableFragment(int paragraphIndex, Paragraph p, LayoutPage page, float y,
-			int firstRow, int endRow, int columns, float columnWidth, float[] rowHeights, float contentW)
+			int firstRow, int endRow, int columns, float columnWidth, float[] rowHeights, float contentW,
+			bool repeatHeader)
 		{
-			float height = 0f;
+			bool includeHeader = repeatHeader && firstRow > 0;
+			float headerHeight = includeHeader ? rowHeights[0] : 0f;
+			float height = headerHeight;
 			for (int r = firstRow; r < endRow; r++) height += rowHeights[r];
 			LayoutTable layoutTable = new LayoutTable();
 			layoutTable.Page = page.Index;
@@ -1997,8 +2017,15 @@ namespace WordPadClone.Controls
 			layoutTable.Width = contentW;
 			layoutTable.Height = height;
 			layoutTable.RowHeight = Math.Max(24f, GetDefaultLineHeight() + 8f);
+			if (includeHeader)
+			{
+				LayoutTableRow headerRow = new LayoutTableRow();
+				headerRow.Y = y;
+				headerRow.Height = rowHeights[0];
+				layoutTable.Rows.Add(headerRow);
+			}
 			float[] localTops = new float[Math.Max(1, endRow - firstRow)];
-			float top = 0f;
+			float top = headerHeight;
 			for (int r = firstRow; r < endRow; r++)
 			{
 				localTops[r - firstRow] = top;
@@ -2007,6 +2034,26 @@ namespace WordPadClone.Controls
 				layoutTableRow.Height = rowHeights[r];
 				layoutTable.Rows.Add(layoutTableRow);
 				top += rowHeights[r];
+			}
+			if (includeHeader)
+			{
+				TableCell[] headerCells = p.TableCells[0] ?? new TableCell[0];
+				for (int l = 0; l < headerCells.Length; l++)
+				{
+					TableCell tableCell = headerCells[l];
+					if (tableCell == null || tableCell.Covered) continue;
+					int spanColumns = Math.Max(1, Math.Min(tableCell.ColSpan, columns - l));
+					LayoutTableCell headerCell = new LayoutTableCell();
+					headerCell.Cell = tableCell;
+					headerCell.Paragraph = paragraphIndex;
+					headerCell.Row = 0;
+					headerCell.Column = l;
+					headerCell.X = layoutTable.X + (float)l * columnWidth;
+					headerCell.Y = y;
+					headerCell.Width = columnWidth * (float)spanColumns;
+					headerCell.Height = rowHeights[0];
+					layoutTable.Cells.Add(headerCell);
+				}
 			}
 			for (int k = firstRow; k < endRow; k++)
 			{

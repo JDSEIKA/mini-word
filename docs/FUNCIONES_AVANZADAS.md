@@ -171,7 +171,7 @@ Las pruebas cubren:
 
 - **Tablas → Repetir encabezado** marca la primera fila como encabezado.
 - Se exporta como `w:tblHeader` y Word/LibreOffice la repiten al paginar.
-- **Limitación:** la vista previa de Mini Word todavía coloca la tabla completa en una página; no divide tablas largas.
+- La vista divide tablas largas por filas y repite la fila de encabezado en cada página.
 
 ### Comparación con formato
 
@@ -241,7 +241,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 
 - Las tablas largas se dividen por filas entre páginas.
 - Cada fragmento conserva su altura y el orden de las filas.
-- Las tablas con fusiones o encabezado repetido no se dividen todavía para no romper la estructura.
+- Las tablas con encabezado repetido se dividen y repiten la primera fila en cada página.
+- Las tablas con fusiones verticales todavía no se dividen.
 ### Márgenes de celda
 
 - **Tablas → Márgenes de celda** permite ajustar izquierda, derecha, superior e inferior.

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Reflection;
 using System.Windows.Forms;
@@ -22,6 +22,7 @@ internal static class P
             string[][] rows = new string[80][];
             for (int r = 0; r < rows.Length; r++) rows[r] = new string[] { "fila " + (r + 1), "dato" };
             paragraph.TableRows = rows;
+            paragraph.RepeatTableHeader = true;
             paragraph.EnsureTableCells();
             document.Paragraphs.Add(paragraph);
             editor.Document = document;
@@ -30,9 +31,20 @@ internal static class P
             IEnumerable tables = (IEnumerable)typeof(NativeDocumentEditor).GetField("_tables",
                 BindingFlags.NonPublic | BindingFlags.Instance).GetValue(editor);
             int count = 0;
-            foreach (object table in tables) count++;
+            int headerCells = 0;
+            foreach (object table in tables)
+            {
+                count++;
+                IEnumerable cells = (IEnumerable)table.GetType().GetField("Cells").GetValue(table);
+                foreach (object cell in cells)
+                {
+                    object row = cell.GetType().GetField("Row").GetValue(cell);
+                    if ((int)row == 0) headerCells++;
+                }
+            }
             if (editor.PageCount < 2) throw new Exception("table did not create a second page");
             if (count < 2) throw new Exception("table did not split into fragments: " + count);
+            if (headerCells < count) throw new Exception("header was not repeated");
 
             Console.WriteLine("TABLE_PAGINATION_SMOKE=PASS");
         }
