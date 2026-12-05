@@ -7757,7 +7757,8 @@ namespace WordPadClone.Controls
 			AppendCellTextRange(cell, result, deleteEnd, oldLength);
 			cell.Runs.Clear();
 			cell.Runs.AddRange(result);
-			cell.SyncFromRuns();
+			if (result.Count == 0) cell.Text = string.Empty;
+			else cell.SyncFromRuns();
 		}
 
 		private void AppendCellTextRange(TableCell cell, List<TableCellRun> result, int start, int end)

@@ -60,6 +60,10 @@ internal static class P
             if (cell.Runs[2].Format.ForeColor.HasValue)
                 throw new Exception("suffix formatting changed");
 
+            box.Text = string.Empty;
+            Application.DoEvents();
+            if (cell.Text.Length != 0) throw new Exception("cell did not empty: " + cell.Text);
+
             Console.WriteLine("CELL_EDIT_RUNS_SMOKE=PASS");
         }
         finally
