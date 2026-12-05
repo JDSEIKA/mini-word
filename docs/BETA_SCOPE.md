@@ -3,7 +3,7 @@
 Versión de evaluación: 0.0.21 Beta
 Fecha: 2026-11-25
 
-> **Actualización 0.0.16:** campos simples, índice, control de cambios, comparación, estilos y comentarios con respuestas están implementados. Los campos/TOC complejos de Word siguen siendo parciales.
+> **Actualización 0.0.21:** campos simples, índice, control de cambios, comparación, estilos y comentarios con respuestas están implementados. Los campos/TOC complejos de Word siguen siendo parciales.
 
 ## Qué incluye esta beta
 
