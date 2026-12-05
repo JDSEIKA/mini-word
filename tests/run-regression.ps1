@@ -126,6 +126,17 @@ try {
     try { & $spellTableExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "spell table smoke failed" }
+    $cellRunsTest = Join-Path $PSScriptRoot "CellEditRunsSmoke.cs"
+    $cellRunsExe = Join-Path $tmp "CellEditRunsSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$cellRunsExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $cellRunsTest
+    if ($LASTEXITCODE -ne 0) { throw "cell edit runs smoke compile failed" }
+    Push-Location $root
+    try { & $cellRunsExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "cell edit runs smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

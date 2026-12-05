@@ -5863,8 +5863,10 @@ namespace WordPadClone.Controls
 				{
 					if (_cellEdit != null && !_suppressCellLeave && !_suppressCellFormatting)
 					{
-						_cellEdit.Cell.Text = _cellEditor.Text;
-						_cellEdit.Cell.Runs.Clear();
+						string oldText = _cellEdit.Cell.Text ?? string.Empty;
+						string newText = _cellEditor.Text ?? string.Empty;
+						if (!string.Equals(oldText, newText, StringComparison.Ordinal))
+							ApplyCellTextEdit(_cellEdit.Cell, oldText, newText);
 						if (_cellEditParagraph >= 0 && _cellEditParagraph < _document.Paragraphs.Count)
 						{
 							_document.Paragraphs[_cellEditParagraph].SyncTableRows();
@@ -7726,6 +7728,104 @@ namespace WordPadClone.Controls
 		public void CommitPendingCellEdit()
 		{
 			if (IsEditingTableCell) CommitCellEditor(true);
+		}
+
+		private void ApplyCellTextEdit(TableCell cell, string oldText, string newText)
+		{
+			if (cell == null) return;
+			cell.EnsureRuns();
+			int oldLength = oldText.Length;
+			int newLength = newText.Length;
+			int prefix = 0;
+			int limit = Math.Min(oldLength, newLength);
+			while (prefix < limit && oldText[prefix] == newText[prefix]) prefix++;
+			int suffix = 0;
+			while (suffix < oldLength - prefix && suffix < newLength - prefix
+				&& oldText[oldLength - 1 - suffix] == newText[newLength - 1 - suffix]) suffix++;
+			int deleteStart = prefix;
+			int deleteEnd = oldLength - suffix;
+			string inserted = newText.Substring(prefix, newLength - prefix - suffix);
+			List<TableCellRun> result = new List<TableCellRun>();
+			AppendCellTextRange(cell, result, 0, deleteStart);
+			if (inserted.Length > 0)
+			{
+				RunFormat format = CellEditorTypingFormat(cell, deleteStart);
+				TableCellRun run = new TableCellRun(inserted, format);
+				run.LinkUrl = CellLinkAtOffset(cell, deleteStart);
+				result.Add(run);
+			}
+			AppendCellTextRange(cell, result, deleteEnd, oldLength);
+			cell.Runs.Clear();
+			cell.Runs.AddRange(result);
+			cell.SyncFromRuns();
+		}
+
+		private void AppendCellTextRange(TableCell cell, List<TableCellRun> result, int start, int end)
+		{
+			if (start >= end) return;
+			int offset = 0;
+			for (int i = 0; i < cell.Runs.Count; i++)
+			{
+				TableCellRun run = cell.Runs[i];
+				int runLength = run.Text.Length;
+				int from = Math.Max(start, offset);
+				int to = Math.Min(end, offset + runLength);
+				if (to > from)
+				{
+					TableCellRun slice = run.Clone();
+					slice.Text = run.Text.Substring(from - offset, to - from);
+					if (slice.Format == null) slice.Format = new RunFormat("Calibri", 21);
+					result.Add(slice);
+				}
+				offset += runLength;
+			}
+		}
+
+		private RunFormat CellEditorTypingFormat(TableCell cell, int offset)
+		{
+			RunFormat format = CellFormatAtOffset(cell, offset);
+			Font font = _cellEditor == null ? null : _cellEditor.SelectionFont;
+			if (font != null)
+			{
+				format.FontFamily = font.Name;
+				format.SizeHalfPoints = Math.Max(2, (int)Math.Round(font.SizeInPoints * 2f));
+				format.Bold = font.Bold;
+				format.Italic = font.Italic;
+				format.Underline = font.Underline;
+			}
+			if (_cellEditor != null && _cellEditor.SelectionColor != Color.Empty)
+				format.ForeColor = _cellEditor.SelectionColor;
+			return format;
+		}
+
+		private RunFormat CellFormatAtOffset(TableCell cell, int offset)
+		{
+			if (cell == null) return new RunFormat("Calibri", 21);
+			cell.EnsureRuns();
+			int position = 0;
+			for (int i = 0; i < cell.Runs.Count; i++)
+			{
+				TableCellRun run = cell.Runs[i];
+				if (offset <= position + run.Text.Length)
+					return run.Format == null ? new RunFormat("Calibri", 21) : run.Format.Clone();
+				position += run.Text.Length;
+			}
+			TableCellRun last = cell.Runs.Count > 0 ? cell.Runs[cell.Runs.Count - 1] : null;
+			return last != null && last.Format != null ? last.Format.Clone() : new RunFormat("Calibri", 21);
+		}
+
+		private string CellLinkAtOffset(TableCell cell, int offset)
+		{
+			if (cell == null) return null;
+			cell.EnsureRuns();
+			int position = 0;
+			for (int i = 0; i < cell.Runs.Count; i++)
+			{
+				TableCellRun run = cell.Runs[i];
+				if (offset < position + run.Text.Length) return run.LinkUrl;
+				position += run.Text.Length;
+			}
+			return string.IsNullOrEmpty(cell.LinkUrl) ? null : cell.LinkUrl;
 		}
 
 		private bool ApplyCellRunChange(int start, int length, Action<RunFormat> change)
