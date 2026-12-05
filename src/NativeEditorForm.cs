@@ -578,6 +578,7 @@ namespace WordPadClone
             group.Strip.Items.Add(LargeButton("Quitar columna", "removecolumn", delegate { if (!_editor.RemoveTableColumn()) MessageBox.Show(this, "Seleccione una tabla simple, sin celdas combinadas.", "Tabla", MessageBoxButtons.OK, MessageBoxIcon.Information); FocusEditor(); }));
             group.Strip.Items.Add(LargeButton("Color de celda", "color", delegate { ChooseCellColor(); }));
             group.Strip.Items.Add(IconButton("Sin color", "table", delegate { ClearCellColor(); }));
+            group.Strip.Items.Add(LargeButton("Bordes de celda", "table", delegate { ChooseCellBorder(); }));
             group.Strip.Items.Add(LargeButton("Repetir encabezado", "table", delegate { if (!_editor.ToggleRepeatTableHeader()) MessageBox.Show(this, "Seleccione una tabla.", "Tabla", MessageBoxButtons.OK, MessageBoxIcon.Information); FocusEditor(); }));
             return group;
         }
@@ -1823,6 +1824,9 @@ namespace WordPadClone
             ToolStripMenuItem clear = new ToolStripMenuItem("Sin color");
             clear.Click += delegate { ClearCellColor(); };
             menu.Items.Add(clear);
+            ToolStripMenuItem border = new ToolStripMenuItem("Bordes de celda...");
+            border.Click += delegate { ChooseCellBorder(); };
+            menu.Items.Add(border);
             menu.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem addRow = new ToolStripMenuItem("Añadir fila");
             addRow.Click += delegate { _editor.AddTableRow(); FocusEditor(); };
@@ -1842,6 +1846,21 @@ namespace WordPadClone
                 split.Enabled = _editor.HasTableCellSelection;
             };
             return menu;
+        }
+        private void ChooseCellBorder()
+        {
+            using (CellBorderDialog dialog = new CellBorderDialog())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                if (!_editor.SetTableCellBorder(dialog.BorderColor, dialog.BorderSize))
+                {
+                    MessageBox.Show(this, "Seleccione una celda o una tabla.", "Bordes de celda",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                _dirty = true;
+            }
+            FocusEditor();
         }
         private void ChooseCellColor()
         {

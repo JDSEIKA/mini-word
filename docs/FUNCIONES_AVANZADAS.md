@@ -227,3 +227,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - Sin color.
 - Añadir/eliminar fila.
 - Añadir/eliminar columna.
+### Bordes de celda
+
+- **Tablas → Bordes de celda** permite elegir color y grosor.
+- Se aplica a la celda o al rango seleccionado.
+- El borde se guarda en DOCX como `w:tcBorders`.
