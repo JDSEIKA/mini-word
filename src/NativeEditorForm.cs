@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Drawing.Printing;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Mutex = System.Threading.Mutex;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -39,6 +40,7 @@ namespace WordPadClone
         private ToolStripButton _rightButton;
         private RibbonGroup _fontGroup;
         private RibbonGroup _paragraphGroup;
+        private RibbonGroup _styleGroup;
         private RibbonGroup _insertGroup;
         private FlowLayoutPanel _homeFlow;
         private ToolStripButton _spellToggle;
@@ -83,6 +85,7 @@ namespace WordPadClone
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
             _editor = new NativeDocumentEditor();
+            _editor.BackColor = OfficeTheme.PageBack;
             _editor.SpellLanguage = DetectSystemSpellLanguage();
             _editor.Dock = DockStyle.Fill;
             _editor.TextChanged += EditorTextChanged;
@@ -101,11 +104,17 @@ namespace WordPadClone
 
             _status = new StatusStrip();
             _status.Dock = DockStyle.Bottom;
+            _status.BackColor = OfficeTheme.TabBack;
+            _status.ForeColor = OfficeTheme.Text;
+            _status.Renderer = new RibbonRenderer();
             _pageLabel = new ToolStripStatusLabel("Pág. 1/1");
             _wordLabel = new ToolStripStatusLabel("0 palabras");
             _stateLabel = new ToolStripStatusLabel("Listo");
             _stateLabel.Spring = true;
             _stateLabel.TextAlign = ContentAlignment.MiddleRight;
+            _pageLabel.ForeColor = OfficeTheme.Text;
+            _wordLabel.ForeColor = OfficeTheme.Muted;
+            _stateLabel.ForeColor = OfficeTheme.Muted;
             _status.Items.Add(_pageLabel);
             _status.Items.Add(new ToolStripSeparator());
             _status.Items.Add(_wordLabel);
@@ -132,21 +141,43 @@ namespace WordPadClone
             FormClosing += NativeFormClosing;
         }
 
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string subAppName, string subIdList);
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int enabled = 1;
+                if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
+                    DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
+            }
+            catch
+            {
+            }
+        }
         private Control BuildRibbon()
         {
             Panel host = new Panel();
             host.Dock = DockStyle.Top;
-            host.Height = 154;
-            host.BackColor = Color.FromArgb(238, 242, 247);
+            host.Height = 166;
+            host.BackColor = OfficeTheme.TabBack;
             host.Padding = new Padding(0);
 
             TabControl tabs = new TabControl();
             tabs.Dock = DockStyle.Fill;
-            tabs.Font = new Font("Segoe UI", 9f);
-            tabs.ItemSize = new Size(88, 26);
+            tabs.Font = new Font("Segoe UI", 9.5f);
+            tabs.ItemSize = new Size(92, 34);
             tabs.SizeMode = TabSizeMode.Fixed;
             tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
-            tabs.Padding = new Point(14, 4);
+            tabs.Appearance = TabAppearance.FlatButtons;
+            tabs.BackColor = OfficeTheme.TabBack;
+            tabs.ForeColor = OfficeTheme.Text;
+            tabs.Padding = new Point(12, 0);
             tabs.DrawItem += DrawRibbonTab;
             host.Controls.Add(tabs);
 
@@ -166,16 +197,19 @@ namespace WordPadClone
             _homeFlow.Controls.Add(_fontGroup);
             _paragraphGroup = BuildParagraphGroup();
             _homeFlow.Controls.Add(_paragraphGroup);
-            _insertGroup = BuildInsertGroup();
-            _homeFlow.Controls.Add(_insertGroup);
+            _styleGroup = BuildStylesGroup();
+            _homeFlow.Controls.Add(_styleGroup);
+            _homeFlow.Controls.Add(BuildHomeEditingGroup());
             tabs.TabPages.Add(home);
 
             TabPage insert = NewRibbonPage("Insertar");
             FlowLayoutPanel insertFlow = NewRibbonFlow(insert);
+            insertFlow.Controls.Add(BuildInsertTableGroup());
+            _insertGroup = BuildInsertGroup();
+            insertFlow.Controls.Add(_insertGroup);
             insertFlow.Controls.Add(BuildImageGroup());
             insertFlow.Controls.Add(BuildObjectGroup());
             insertFlow.Controls.Add(BuildHyperlinkGroup());
-            insertFlow.Controls.Add(BuildFieldGroup());
             tabs.TabPages.Add(insert);
             TabPage tables = NewRibbonPage("Tablas");
             FlowLayoutPanel tablesFlow = NewRibbonFlow(tables);
@@ -183,13 +217,24 @@ namespace WordPadClone
             tabs.TabPages.Add(tables);
 
 
+            TabPage design = NewRibbonPage("Diseño");
+            FlowLayoutPanel designFlow = NewRibbonFlow(design);
+            designFlow.Controls.Add(BuildPageGroup());
+            designFlow.Controls.Add(BuildRulerGroup());
+            tabs.TabPages.Add(design);
+
             TabPage layout = NewRibbonPage("Disposición");
             FlowLayoutPanel layoutFlow = NewRibbonFlow(layout);
-            layoutFlow.Controls.Add(BuildPageGroup());
             layoutFlow.Controls.Add(BuildParagraphDialogGroup());
             layoutFlow.Controls.Add(BuildSectionGroup());
             layoutFlow.Controls.Add(BuildNavigationGroup());
             tabs.TabPages.Add(layout);
+
+            TabPage references = NewRibbonPage("Referencias");
+            FlowLayoutPanel referencesFlow = NewRibbonFlow(references);
+            referencesFlow.Controls.Add(BuildFieldGroup());
+            referencesFlow.Controls.Add(BuildHyperlinkGroup());
+            tabs.TabPages.Add(references);
 
             TabPage review = NewRibbonPage("Revisar");
             FlowLayoutPanel reviewFlow = NewRibbonFlow(review);
@@ -199,7 +244,7 @@ namespace WordPadClone
             reviewFlow.Controls.Add(BuildRevisionGroup());
             tabs.TabPages.Add(review);
 
-            TabPage view = NewRibbonPage("Ver");
+            TabPage view = NewRibbonPage("Vista");
             FlowLayoutPanel viewFlow = NewRibbonFlow(view);
             viewFlow.Controls.Add(BuildRulerGroup());
             viewFlow.Controls.Add(BuildZoomGroup());
@@ -221,15 +266,15 @@ namespace WordPadClone
         {
             int width = ClientSize.Width;
             if (_fontGroup != null) _fontGroup.Visible = width >= 700;
-            if (_paragraphGroup != null) _paragraphGroup.Visible = width >= 920;
-            if (_insertGroup != null) _insertGroup.Visible = width >= 1080;
+            if (_paragraphGroup != null) _paragraphGroup.Visible = width >= 860;
+            if (_styleGroup != null) _styleGroup.Visible = width >= 1060;
             if (_homeFlow != null) _homeFlow.PerformLayout();
         }
 
         private static TabPage NewRibbonPage(string text)
         {
             TabPage page = new TabPage(text);
-            page.BackColor = Color.FromArgb(249, 250, 252);
+            page.BackColor = OfficeTheme.RibbonBack;
             page.Padding = new Padding(0);
             return page;
         }
@@ -241,7 +286,7 @@ namespace WordPadClone
             flow.WrapContents = false;
             flow.AutoScroll = true;
             flow.Padding = new Padding(6, 4, 6, 2);
-            flow.BackColor = Color.FromArgb(249, 250, 252);
+            flow.BackColor = OfficeTheme.RibbonBack;
             page.Controls.Add(flow);
             return flow;
         }
@@ -250,24 +295,18 @@ namespace WordPadClone
         {
             TabControl tabs = (TabControl)sender;
             bool selected = e.Index == tabs.SelectedIndex;
+            bool file = e.Index == 0;
             Rectangle bounds = e.Bounds;
-            if (e.Index == 0)
-            {
-                using (Brush fileBack = new SolidBrush(Color.FromArgb(38, 78, 140)))
-                    e.Graphics.FillRectangle(fileBack, bounds);
-                TextRenderer.DrawText(e.Graphics, tabs.TabPages[e.Index].Text, tabs.Font, bounds,
-                    Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-                return;
-            }
-            using (Brush back = new SolidBrush(selected ? Color.FromArgb(249, 250, 252) : Color.FromArgb(238, 242, 247)))
+            using (Brush back = new SolidBrush(file && selected ? OfficeTheme.Accent
+                : (selected ? OfficeTheme.RibbonBack : OfficeTheme.TabBack)))
                 e.Graphics.FillRectangle(back, bounds);
-            if (selected)
+            if (selected && !file)
             {
-                using (Brush accent = new SolidBrush(Color.FromArgb(38, 78, 140)))
-                    e.Graphics.FillRectangle(accent, bounds.Left + 12, bounds.Bottom - 3, Math.Max(1, bounds.Width - 24), 3);
+                using (Brush accent = new SolidBrush(OfficeTheme.Accent))
+                    e.Graphics.FillRectangle(accent, bounds.Left + 14, bounds.Bottom - 3, Math.Max(1, bounds.Width - 28), 3);
             }
             TextRenderer.DrawText(e.Graphics, tabs.TabPages[e.Index].Text, tabs.Font, bounds,
-                selected ? Color.FromArgb(31, 48, 70) : Color.FromArgb(76, 88, 102),
+                selected ? Color.White : OfficeTheme.Muted,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
 
@@ -438,14 +477,34 @@ namespace WordPadClone
         private RibbonGroup BuildClipboardGroup()
         {
             RibbonGroup group = NewGroup("Portapapeles");
-            group.Strip.Items.Add(LargeButton("Pegar", "paste", delegate { _editor.Paste(); FocusEditor(); }));
-            ToolStripButton plainPaste = LargeButton("Pegar sin formato", "paste", delegate { _editor.PastePlainText(); FocusEditor(); });
-            plainPaste.ToolTipText = "Solo texto: sin fuentes, tamaños, negritas ni colores";
-            group.Strip.Items.Add(plainPaste);
+            ToolStripDropDownButton paste = new ToolStripDropDownButton("Pegar");
+            paste.Image = RibbonIcons.Get("paste");
+            paste.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            paste.TextImageRelation = TextImageRelation.ImageAboveText;
+            paste.TextAlign = ContentAlignment.BottomCenter;
+            paste.Font = new Font("Segoe UI", 8.5f);
+            paste.ToolTipText = "Pegar (Ctrl+V). Use la flecha para más opciones.";
+            paste.Click += delegate { _editor.Paste(); FocusEditor(); };
+            ToolStripMenuItem normalPaste = new ToolStripMenuItem("Pegar");
+            normalPaste.Click += delegate { _editor.Paste(); FocusEditor(); };
+            paste.DropDownItems.Add(normalPaste);
+            ToolStripMenuItem plainPaste = new ToolStripMenuItem("Pegar sin formato");
+            plainPaste.Click += delegate { _editor.PastePlainText(); FocusEditor(); };
+            paste.DropDownItems.Add(plainPaste);
+            paste.DropDownItems.Add(new ToolStripSeparator());
+            ToolStripMenuItem specialPaste = new ToolStripMenuItem("Pegado especial...");
+            specialPaste.Click += delegate { PasteSpecial(); };
+            paste.DropDownItems.Add(specialPaste);
+            group.Strip.Items.Add(paste);
             group.Strip.Items.Add(IconButton("Cortar", "cut", delegate { _editor.Cut(); FocusEditor(); }));
             group.Strip.Items.Add(IconButton("Copiar", "copy", delegate { _editor.Copy(); FocusEditor(); }));
-            group.Strip.Items.Add(IconButton("Deshacer", "undo", delegate { _editor.Undo(); FocusEditor(); }));
-            group.Strip.Items.Add(IconButton("Rehacer", "redo", delegate { _editor.Redo(); FocusEditor(); }));
+            group.Strip.Items.Add(IconButton("Copiar formato", "format", delegate { CopyFormatForPainter(); }));
+            ToolStripButton undo = IconButton("Deshacer (Ctrl+Z)", "undo", delegate { _editor.Undo(); FocusEditor(); });
+            undo.Visible = false;
+            ToolStripButton redo = IconButton("Rehacer (Ctrl+Y)", "redo", delegate { _editor.Redo(); FocusEditor(); });
+            redo.Visible = false;
+            group.Strip.Items.Add(undo);
+            group.Strip.Items.Add(redo);
             return group;
         }
 
@@ -487,26 +546,58 @@ namespace WordPadClone
             return ordered.ToArray();
         }
 
+        private void StyleRibbonCombo(ToolStripComboBox box)
+        {
+            box.BackColor = OfficeTheme.ControlBack;
+            box.ForeColor = OfficeTheme.Text;
+            if (box.ComboBox == null) return;
+            ComboBox combo = box.ComboBox;
+            combo.BackColor = OfficeTheme.ControlBack;
+            combo.ForeColor = OfficeTheme.Text;
+            combo.FlatStyle = FlatStyle.Flat;
+            combo.DrawMode = DrawMode.OwnerDrawFixed;
+            combo.ItemHeight = 20;
+            combo.HandleCreated += delegate
+            {
+                try { SetWindowTheme(combo.Handle, "DarkMode_Explorer", null); }
+                catch { }
+            };
+            combo.DrawItem += delegate(object sender, DrawItemEventArgs e)
+            {
+                e.DrawBackground();
+                using (Brush back = new SolidBrush(OfficeTheme.ControlBack))
+                    e.Graphics.FillRectangle(back, e.Bounds);
+                if (e.Index >= 0 && e.Index < combo.Items.Count)
+                {
+                    string text = Convert.ToString(combo.Items[e.Index]);
+                    using (Brush brush = new SolidBrush(OfficeTheme.Text))
+                        e.Graphics.DrawString(text, combo.Font, brush, e.Bounds.X + 3, e.Bounds.Y + 2);
+                }
+            };
+        }
+
         private RibbonGroup BuildFontGroup()
         {
             RibbonGroup group = NewGroup("Fuente");
             _fontBox = new ToolStripComboBox("font");
             _fontBox.AutoSize = false;
-            _fontBox.Width = 170;
+            _fontBox.Width = 150;
             _fontBox.DropDownWidth = 280;
             _fontBox.MaxDropDownItems = 30;
             _fontBox.DropDownStyle = ComboBoxStyle.DropDown;
             _fontBox.Items.AddRange(SystemFontNames());
             _fontBox.Text = "Calibri";
+            StyleRibbonCombo(_fontBox);
             _fontBox.SelectedIndexChanged += delegate { ApplyFontFamily(); };
             _fontBox.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { ApplyFontFamily(); e.SuppressKeyPress = true; } };
             group.Strip.Items.Add(_fontBox);
 
             _sizeBox = new ToolStripComboBox("size");
             _sizeBox.AutoSize = false;
-            _sizeBox.Width = 46;
+            _sizeBox.Width = 40;
             for (int i = 8; i <= 72; i++) _sizeBox.Items.Add(i.ToString());
             _sizeBox.Text = "11";
+            StyleRibbonCombo(_sizeBox);
             _sizeBox.SelectedIndexChanged += delegate { ApplyFontSize(); };
             _sizeBox.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { ApplyFontSize(); e.SuppressKeyPress = true; } };
             group.Strip.Items.Add(_sizeBox);
@@ -545,21 +636,95 @@ namespace WordPadClone
             listLevels.DropDownItems.Add(new ToolStripMenuItem("Aumentar nivel", null, delegate { _editor.IncreaseListLevel(); SyncToolbar(); FocusEditor(); }));
             listLevels.DropDownItems.Add(new ToolStripMenuItem("Disminuir nivel", null, delegate { _editor.DecreaseListLevel(); SyncToolbar(); FocusEditor(); }));
             group.Strip.Items.Add(listLevels);
-            ToolStripDropDownButton styles = new ToolStripDropDownButton("Estilos");
-            styles.Image = RibbonIcons.Get("paragraph");
-            styles.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
-            styles.TextImageRelation = TextImageRelation.ImageAboveText;
-            styles.TextAlign = ContentAlignment.BottomCenter;
-            styles.ToolTipText = "Aplicar estilo de párrafo";
-            for (int si = 0; si < DocumentStyles.Names.Length; si++)
-            {
-                string styleName = DocumentStyles.Names[si];
-                ToolStripMenuItem item = new ToolStripMenuItem(styleName);
-                item.Click += delegate { _editor.ApplyParagraphStyle(styleName); SyncToolbar(); FocusEditor(); };
-                styles.DropDownItems.Add(item);
-            }
-            group.Strip.Items.Add(styles);
             return group;
+        }
+
+        private RibbonGroup BuildStylesGroup()
+        {
+            RibbonGroup group = NewGroup("Estilos");
+            StyleGallery gallery = new StyleGallery();
+            gallery.StyleChosen += delegate(string styleName)
+            {
+                _editor.ApplyParagraphStyle(styleName);
+                SyncToolbar();
+                FocusEditor();
+            };
+            ToolStripControlHost host = new ToolStripControlHost(gallery);
+            host.AutoSize = false;
+            host.Size = gallery.Size;
+            host.Margin = new Padding(2, 1, 2, 0);
+            group.Strip.Items.Add(host);
+            return group;
+        }
+
+        private RibbonGroup BuildInsertTableGroup()
+        {
+            RibbonGroup group = NewGroup("Tabla");
+            group.Strip.Items.Add(TableInsertButton());
+            return group;
+        }
+
+        private ToolStripDropDownButton TableInsertButton()
+        {
+            ToolStripDropDownButton button = new ToolStripDropDownButton("Tabla");
+            button.Image = RibbonIcons.Get("table");
+            button.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            button.TextImageRelation = TextImageRelation.ImageAboveText;
+            button.TextAlign = ContentAlignment.BottomCenter;
+            button.Font = new Font("Segoe UI", 8.5f);
+            button.ToolTipText = "Insertar tabla";
+            button.Click += delegate { InsertTable(); };
+            TableGridControl grid = new TableGridControl();
+            ToolStripControlHost host = new ToolStripControlHost(grid);
+            host.AutoSize = false;
+            host.Size = grid.Size;
+            host.Margin = new Padding(1);
+            button.DropDownItems.Add(host);
+            button.DropDownItems.Add(new ToolStripSeparator());
+            ToolStripMenuItem dialogItem = new ToolStripMenuItem("Insertar tabla...");
+            dialogItem.Click += delegate { button.DropDown.Close(); InsertTable(); };
+            button.DropDownItems.Add(dialogItem);
+            ToolStripMenuItem drawItem = new ToolStripMenuItem("Dibujar tabla");
+            drawItem.Enabled = false;
+            button.DropDownItems.Add(drawItem);
+            ToolStripMenuItem convertItem = new ToolStripMenuItem("Convertir texto en tabla...");
+            convertItem.Enabled = false;
+            button.DropDownItems.Add(convertItem);
+            ToolStripMenuItem excelItem = new ToolStripMenuItem("Hoja de cálculo de Excel");
+            excelItem.Enabled = false;
+            button.DropDownItems.Add(excelItem);
+            ToolStripMenuItem quick = new ToolStripMenuItem("Tablas rápidas");
+            int[] quickSizes = new int[] { 2, 3, 4 };
+            for (int i = 0; i < quickSizes.Length; i++)
+            {
+                int size = quickSizes[i];
+                ToolStripMenuItem item = new ToolStripMenuItem(size + " × " + size);
+                item.Click += delegate { button.DropDown.Close(); InsertQuickTable(size, size); };
+                quick.DropDownItems.Add(item);
+            }
+            button.DropDownItems.Add(quick);
+            grid.TableSelected += delegate(int rows, int columns)
+            {
+                button.DropDown.Close();
+                InsertQuickTable(rows, columns);
+            };
+            return button;
+        }
+
+        private void InsertQuickTable(int rows, int columns)
+        {
+            rows = Math.Max(1, Math.Min(8, rows));
+            columns = Math.Max(1, Math.Min(8, columns));
+            string[][] data = new string[rows][];
+            for (int r = 0; r < rows; r++)
+            {
+                data[r] = new string[columns];
+                for (int c = 0; c < columns; c++) data[r][c] = string.Empty;
+            }
+            _editor.InsertTable(data);
+            _dirty = true;
+            UpdateTitle();
+            FocusEditor();
         }
 
         private RibbonGroup BuildTableGroup()
@@ -1024,6 +1189,16 @@ namespace WordPadClone
             return group;
         }
 
+        private RibbonGroup BuildHomeEditingGroup()
+        {
+            RibbonGroup group = NewGroup("Edición");
+            group.Strip.Items.Add(LargeButton("Buscar", "find", delegate { FindReplace(); }));
+            group.Strip.Items.Add(IconButton("Reemplazar", "find", delegate { FindReplace(); }));
+            ToolStripButton selectAll = IconButton("Seleccionar todo", "check", delegate { _editor.SelectAll(); FocusEditor(); });
+            group.Strip.Items.Add(selectAll);
+            return group;
+        }
+
         private RibbonGroup BuildFindGroup()
         {
             RibbonGroup group = NewGroup("Edición");
@@ -1119,7 +1294,7 @@ namespace WordPadClone
             button.Image = RibbonIcons.Get(icon);
             button.DisplayStyle = ToolStripItemDisplayStyle.Image;
             button.AutoSize = false;
-            button.Size = new Size(38, 36);
+            button.Size = new Size(34, 34);
             button.ImageAlign = ContentAlignment.MiddleCenter;
             button.ToolTipText = tooltip;
             button.AccessibleName = tooltip;

@@ -162,6 +162,17 @@ try {
     try { & $updateExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "update smoke failed" }
+    $uiComponentsTest = Join-Path $PSScriptRoot "UiComponentsSmoke.cs"
+    $uiComponentsExe = Join-Path $tmp "UiComponentsSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$uiComponentsExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $uiComponentsTest
+    if ($LASTEXITCODE -ne 0) { throw "UI components smoke compile failed" }
+    Push-Location $root
+    try { & $uiComponentsExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "UI components smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

@@ -21,7 +21,7 @@ namespace WordPadClone.Controls
             AccessibleRole = AccessibleRole.Indicator;
             Height = 22;
             Dock = DockStyle.Top;
-            BackColor = Color.FromArgb(241, 244, 248);
+            BackColor = OfficeTheme.TabBack;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint
                 | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             if (_editor != null)
@@ -45,10 +45,10 @@ namespace WordPadClone.Controls
             if (pxPerCm <= 0f || pageWidth <= 1f) return;
 
             float rulerHeight = Math.Max(18f, Height);
-            using (Brush margin = new SolidBrush(Color.FromArgb(226, 222, 210)))
-            using (Pen edge = new Pen(Color.FromArgb(160, 155, 140)))
-            using (Pen tick = new Pen(Color.FromArgb(95, 90, 80), 1f))
-            using (Brush text = new SolidBrush(Color.FromArgb(70, 65, 55)))
+            using (Brush margin = new SolidBrush(Color.FromArgb(49, 49, 49)))
+            using (Pen edge = new Pen(OfficeTheme.Border))
+            using (Pen tick = new Pen(Color.FromArgb(180, 180, 180), 1f))
+            using (Brush text = new SolidBrush(OfficeTheme.Muted))
             using (Font font = new Font("Segoe UI", 6.5f))
             {
                 float left = pageLeft;
@@ -77,7 +77,7 @@ namespace WordPadClone.Controls
 
                 if (inside)
                 {
-                    g.FillRectangle(Brushes.White, labelLeft, 0f,
+                    g.FillRectangle(new SolidBrush(OfficeTheme.ControlBack), labelLeft, 0f,
                         right - labelLeft, rulerHeight);
                     g.DrawRectangle(edge, labelLeft, 0f,
                         right - labelLeft, rulerHeight);

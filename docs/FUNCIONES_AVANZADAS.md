@@ -253,3 +253,11 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - Un párrafo con campos conocidos y campos complejos desconocidos conserva el XML original si no se editó.
 - `F9` actualiza los campos y también los números de página del índice.
 - Los campos desconocidos no se reinterpretan ni se ejecutan.
+## Interfaz tipo Office
+
+- Cinta oscura con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y Ayuda.
+- Botón Pegar dividido con opciones de pegado.
+- Galería visual de estilos.
+- Cuadrícula para insertar tablas desde Insertar → Tabla.
+- Barra de estado, regla y fondo de trabajo oscuros.
+- Título de ventana oscuro en Windows 10/11 cuando el sistema lo admite.

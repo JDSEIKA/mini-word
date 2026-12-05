@@ -11,9 +11,9 @@ namespace WordPadClone.Controls
     /// </summary>
     internal static class RibbonIcons
     {
-        private static readonly Color Accent = Color.FromArgb(38, 78, 140);
-        private static readonly Color Dark = Color.FromArgb(58, 68, 82);
-        private static readonly Color Muted = Color.FromArgb(120, 130, 142);
+        private static readonly Color Accent = Color.FromArgb(235, 238, 242);
+        private static readonly Color Dark = Color.FromArgb(180, 186, 194);
+        private static readonly Color Muted = Color.FromArgb(150, 156, 164);
         private static readonly Dictionary<string, Image> Cache = new Dictionary<string, Image>();
 
         public static Image Get(string name)
@@ -35,7 +35,7 @@ namespace WordPadClone.Controls
         {
             using (Pen pen = new Pen(Accent, 2f))
             using (Pen dark = new Pen(Dark, 1.5f))
-            using (Brush fill = new SolidBrush(Color.FromArgb(235, 242, 251)))
+            using (Brush fill = new SolidBrush(Color.FromArgb(72, 76, 82)))
             using (Brush accent = new SolidBrush(Accent))
             {
                 switch (name)
