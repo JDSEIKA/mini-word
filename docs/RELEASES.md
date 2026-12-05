@@ -2,10 +2,10 @@
 
 ## Versión actual
 
-**Mini Word 0.0.35 Beta**
+**Mini Word 0.0.36 Beta**
 
-- Ejecutable: 496 KB.
-- Release: https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.35-beta
+- Ejecutable: 502 KB.
+- Release: https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.36-beta
 - Atajos: [`ATAJOS_TECLADO.md`](ATAJOS_TECLADO.md).
 - Alcance: [`BETA_SCOPE.md`](BETA_SCOPE.md).
 - Compatibilidad: [`COMPATIBILITY.md`](COMPATIBILITY.md).

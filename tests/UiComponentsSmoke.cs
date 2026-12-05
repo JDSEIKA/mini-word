@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Reflection;
 using System.Windows.Forms;
 using WordPadClone.Controls;
+using WordPadClone.Dialogs;
 
 internal static class P
 {

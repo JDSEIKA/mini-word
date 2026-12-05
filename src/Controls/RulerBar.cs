@@ -45,9 +45,9 @@ namespace WordPadClone.Controls
             if (pxPerCm <= 0f || pageWidth <= 1f) return;
 
             float rulerHeight = Math.Max(18f, Height);
-            using (Brush margin = new SolidBrush(Color.FromArgb(49, 49, 49)))
+            using (Brush margin = new SolidBrush(Color.FromArgb(232, 232, 232)))
             using (Pen edge = new Pen(OfficeTheme.Border))
-            using (Pen tick = new Pen(Color.FromArgb(180, 180, 180), 1f))
+            using (Pen tick = new Pen(Color.FromArgb(110, 110, 110), 1f))
             using (Brush text = new SolidBrush(OfficeTheme.Muted))
             using (Font font = new Font("Segoe UI", 6.5f))
             {

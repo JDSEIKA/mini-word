@@ -1,29 +1,31 @@
 # Mini Word
 
+![Interfaz clara de Mini Word](<docs/captura-ui-0.0.36.png>)
+
 ![Windows regression](https://github.com/JDSEIKA/mini-word/actions/workflows/regression.yml/badge.svg)
 
 Procesador de textos de escritorio para Windows con un **motor tipográfico propio**, edición nativa de DOCX y una interfaz inspirada en Microsoft Word. No usa Word, Office, LibreOffice, RichEdit en la vista principal, NuGet ni bibliotecas externas en tiempo de ejecución.
 
-El ejecutable es un único `MiniWord.exe` de unos **496 KB** y solo depende de .NET Framework 4.0 o posterior.
+El ejecutable es un único `MiniWord.exe` de unos **502 KB** y solo depende de .NET Framework 4.0 o posterior.
 
-Versión: **0.0.35 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
+Versión: **0.0.36 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
 
 ## Ejecutable incluido en el repositorio
 
 El ejecutable compilado también está versionado en la raíz del repositorio:
 
-- [MiniWord.exe](https://github.com/JDSEIKA/mini-word/blob/main/MiniWord.exe) — 496 KB
-- SHA-256: 8E490F8B49DD25204A16F2ADE532DF7433A3F969517280F3ED93C7B95F472ABA
+- [MiniWord.exe](https://github.com/JDSEIKA/mini-word/blob/main/MiniWord.exe) — 502 KB
+- SHA-256: A176A257065635E10E92C275A401FE70E1A1DEC4FD3533162E07AB9527F6A693
 
 No es un archivo generado por una GitHub Action: está incluido para que pueda descargarse directamente desde el código fuente. La release contiene además el paquete beta y el instalador portátil.
 
 ## Probar y reportar errores
 
-La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.35-beta).
+La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.36-beta).
 
-- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.35-beta/MiniWord.exe)
-- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.35-beta/MiniWord-Beta.zip)
-- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.35-beta/MiniWord-Installer.zip)
+- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord.exe)
+- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord-Beta.zip)
+- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord-Installer.zip)
 
 Para reportar un fallo usa el [formulario de error](https://github.com/JDSEIKA/mini-word/issues/new?template=bug_report.yml). Incluye un DOCX mínimo sin datos privados, la versión de Windows y los pasos exactos. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -41,8 +43,8 @@ Los documentos `.doc` se abren en modo de importación. Al guardar, Mini Word av
 
 ## Funciones
 
-- **Cinta oscura tipo Office** con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y **Ayuda**; galería de estilos, Pegar dividido, cuadrícula para insertar tablas, iconos vectoriales y botones grandes.
-- **Ayuda**: Autoguardado, Ayuda y Acerca de, con iconos propios en una pestaña dedicada.
+- **Cinta clara tipo Office** con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y **Ayuda**; galería de estilos, Pegar dividido, cuadrícula para insertar tablas, iconos vectoriales y botones grandes.
+- **Ayuda**: Autoguardado, Ayuda, **Atajos de teclado**, actualizaciones y Acerca de, con iconos propios en una pestaña dedicada.
 - **Motor tipográfico nativo**: cada párrafo se divide en líneas medidas con GDI+, las líneas fluyen a páginas y el cursor, la selección y el clic se resuelven contra esas cajas de línea. No se rasterizan páginas ni se usa RichEdit para el documento.
 - **Fuentes del sistema**: el selector de fuente carga todas las familias instaladas en Windows, no una lista fija.
 - **Tipografía multilingüe**: normalización Unicode NFC, sustitución de fuente por script (latino, cirílico, griego, árabe, hebreo, índico, tailandés y CJK) y compilación con página de códigos UTF-8 para que los textos y la interfaz no pierdan acentos ni signos.

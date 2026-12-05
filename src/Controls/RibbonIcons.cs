@@ -11,9 +11,9 @@ namespace WordPadClone.Controls
     /// </summary>
     internal static class RibbonIcons
     {
-        private static readonly Color Accent = Color.FromArgb(235, 238, 242);
-        private static readonly Color Dark = Color.FromArgb(180, 186, 194);
-        private static readonly Color Muted = Color.FromArgb(150, 156, 164);
+        private static readonly Color Accent = Color.FromArgb(43, 87, 154);
+        private static readonly Color Dark = Color.FromArgb(64, 64, 64);
+        private static readonly Color Muted = Color.FromArgb(110, 110, 110);
         private static readonly Dictionary<string, Image> Cache = new Dictionary<string, Image>();
 
         public static Image Get(string name)
@@ -35,7 +35,7 @@ namespace WordPadClone.Controls
         {
             using (Pen pen = new Pen(Accent, 2f))
             using (Pen dark = new Pen(Dark, 1.5f))
-            using (Brush fill = new SolidBrush(Color.FromArgb(72, 76, 82)))
+            using (Brush fill = new SolidBrush(Color.FromArgb(220, 233, 247)))
             using (Brush accent = new SolidBrush(Accent))
             {
                 switch (name)
@@ -419,7 +419,13 @@ namespace WordPadClone.Controls
                     case "wordcount":
                         g.DrawString("Aa", new Font("Segoe UI", 10f, FontStyle.Bold), accent, 2, 8);
                         break;
-                    case "link":
+                    case "keyboard":
+                        g.DrawRectangle(pen, 4, 8, 24, 16);
+                        for (int row = 0; row < 3; row++)
+                            for (int col = 0; col < 6; col++)
+                                g.DrawRectangle(dark, 7 + col * 3, 11 + row * 3, 2, 2);
+                        g.DrawLine(pen, 9, 21, 23, 21);
+                        break;                    case "link":
                         g.DrawArc(pen, 5, 11, 13, 10, 40, 220);
                         g.DrawArc(pen, 14, 11, 13, 10, 220, 220);
                         g.DrawLine(dark, 12, 16, 20, 16);

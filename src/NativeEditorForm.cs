@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Drawing.Printing;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using Mutex = System.Threading.Mutex;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -141,25 +140,6 @@ namespace WordPadClone
             FormClosing += NativeFormClosing;
         }
 
-        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
-        private static extern int SetWindowTheme(IntPtr hwnd, string subAppName, string subIdList);
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            try
-            {
-                int enabled = 1;
-                if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
-                    DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
-            }
-            catch
-            {
-            }
-        }
         private Control BuildRibbon()
         {
             Panel host = new Panel();
@@ -305,8 +285,9 @@ namespace WordPadClone
                 using (Brush accent = new SolidBrush(OfficeTheme.Accent))
                     e.Graphics.FillRectangle(accent, bounds.Left + 14, bounds.Bottom - 3, Math.Max(1, bounds.Width - 28), 3);
             }
+            Color tabText = file && selected ? Color.White : (selected ? OfficeTheme.Text : OfficeTheme.Muted);
             TextRenderer.DrawText(e.Graphics, tabs.TabPages[e.Index].Text, tabs.Font, bounds,
-                selected ? Color.White : OfficeTheme.Muted,
+                tabText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
 
@@ -557,11 +538,6 @@ namespace WordPadClone
             combo.FlatStyle = FlatStyle.Flat;
             combo.DrawMode = DrawMode.OwnerDrawFixed;
             combo.ItemHeight = 20;
-            combo.HandleCreated += delegate
-            {
-                try { SetWindowTheme(combo.Handle, "DarkMode_Explorer", null); }
-                catch { }
-            };
             combo.DrawItem += delegate(object sender, DrawItemEventArgs e)
             {
                 e.DrawBackground();
@@ -1093,6 +1069,7 @@ namespace WordPadClone
         {
             RibbonGroup group = NewGroup("Ayuda");
             group.Strip.Items.Add(LargeButton("Ayuda", "help", delegate { ShowHelp(); }));
+            group.Strip.Items.Add(LargeButton("Atajos de teclado", "keyboard", delegate { ShowShortcuts(); }));
             group.Strip.Items.Add(LargeButton("Buscar actualizaciones", "find", delegate { CheckUpdates(); }));
             group.Strip.Items.Add(LargeButton("Acerca de", "info", delegate { ShowAbout(); }));
             return group;
@@ -1162,6 +1139,12 @@ namespace WordPadClone
         private void ShowHelp()
         {
             using (HelpDialog dialog = new HelpDialog())
+                dialog.ShowDialog(this);
+        }
+
+        private void ShowShortcuts()
+        {
+            using (ShortcutsDialog dialog = new ShortcutsDialog())
                 dialog.ShowDialog(this);
         }
 
