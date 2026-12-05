@@ -255,7 +255,7 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - Los campos desconocidos no se reinterpretan ni se ejecutan.
 ## Interfaz tipo Office
 
-- Cinta gris con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y Ayuda.
+- Cinta gris con pestañas propias y sin marco claro. Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y Ayuda.
 - Botón Pegar dividido con opciones de pegado.
 - Galería visual de estilos.
 - Cuadrícula para insertar tablas desde Insertar → Tabla.

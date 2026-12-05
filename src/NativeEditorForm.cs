@@ -68,6 +68,7 @@ namespace WordPadClone
         private FileStream _recoveryLock;
         private ContextMenuStrip _tableMenu;
         private bool _updateChecking;
+        private RibbonTabBar _ribbonTabBar;
 
         public NativeEditorForm(string[] args)
         {
@@ -75,6 +76,7 @@ namespace WordPadClone
             try { _ownsRecoveryMutex = _recoveryMutex.WaitOne(0, false); }
             catch (System.Threading.AbandonedMutexException) { _ownsRecoveryMutex = true; }
             Text = "Mini Word " + AppInfo.Version;
+            BackColor = OfficeTheme.PageBack;
             AccessibleName = "Mini Word";
             AccessibleDescription = "Procesador de textos Mini Word";
             Font = new Font(FontResolver.Resolve("Segoe UI", "Español"), 9f);
@@ -86,6 +88,7 @@ namespace WordPadClone
 
             _editor = new NativeDocumentEditor();
             _editor.BackColor = OfficeTheme.PageBack;
+            _editor.HandleCreated += delegate { try { SetWindowTheme(_editor.Handle, "DarkMode_Explorer", null); } catch { } };
             _editor.SpellLanguage = DetectSystemSpellLanguage();
             _editor.Dock = DockStyle.Fill;
             _editor.TextChanged += EditorTextChanged;
@@ -101,6 +104,7 @@ namespace WordPadClone
             LoadRecentFiles();
             Control ribbon = BuildRibbon();
             Controls.Add(ribbon);
+            AttachRibbonTabBar(ribbon);
 
             _status = new StatusStrip();
             _status.Dock = DockStyle.Bottom;
@@ -161,6 +165,35 @@ namespace WordPadClone
             }
         }
 
+        private void AttachRibbonTabBar(Control host)
+        {
+            TabControl tabs = FindTabControl(host);
+            if (tabs == null) return;
+            _ribbonTabBar = new RibbonTabBar(tabs);
+            _ribbonTabBar.Bounds = new Rectangle(0, 0, ClientSize.Width, 34);
+            _ribbonTabBar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            Controls.Add(_ribbonTabBar);
+            _ribbonTabBar.BringToFront();
+            Resize += delegate
+            {
+                if (_ribbonTabBar == null) return;
+                _ribbonTabBar.Width = ClientSize.Width;
+                _ribbonTabBar.BringToFront();
+            };
+        }
+
+        private static TabControl FindTabControl(Control root)
+        {
+            foreach (Control child in root.Controls)
+            {
+                TabControl tabs = child as TabControl;
+                if (tabs != null) return tabs;
+                TabControl nested = FindTabControl(child);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
         private Control BuildRibbon()
         {
             Panel host = new Panel();
@@ -172,14 +205,13 @@ namespace WordPadClone
             TabControl tabs = new TabControl();
             tabs.Dock = DockStyle.Fill;
             tabs.Font = new Font("Segoe UI", 9.5f);
-            tabs.ItemSize = new Size(92, 34);
+            tabs.ItemSize = new Size(1, 1);
             tabs.SizeMode = TabSizeMode.Fixed;
-            tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
-            tabs.Appearance = TabAppearance.FlatButtons;
+            tabs.DrawMode = TabDrawMode.Normal;
+            tabs.Appearance = TabAppearance.Buttons;
             tabs.BackColor = OfficeTheme.TabBack;
             tabs.ForeColor = OfficeTheme.Text;
             tabs.Padding = new Point(12, 0);
-            tabs.DrawItem += DrawRibbonTab;
             host.Controls.Add(tabs);
 
             TabPage file = NewRibbonPage("Archivo");
@@ -276,7 +308,8 @@ namespace WordPadClone
         {
             TabPage page = new TabPage(text);
             page.BackColor = OfficeTheme.RibbonBack;
-            page.Padding = new Padding(0);
+            page.UseVisualStyleBackColor = false;
+            page.Padding = new Padding(0, 34, 0, 0);
             return page;
         }
 
