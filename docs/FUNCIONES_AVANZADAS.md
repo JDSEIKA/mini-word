@@ -242,7 +242,7 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - Las tablas largas se dividen por filas entre páginas.
 - Cada fragmento conserva su altura y el orden de las filas.
 - Las tablas con encabezado repetido se dividen y repiten la primera fila en cada página.
-- Las tablas con fusiones verticales todavía no se dividen.
+- Las tablas con fusiones verticales se dividen por grupos que no separan la celda fusionada.
 ### Márgenes de celda
 
 - **Tablas → Márgenes de celda** permite ajustar izquierda, derecha, superior e inferior.

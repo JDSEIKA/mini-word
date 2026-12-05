@@ -1902,19 +1902,41 @@ namespace WordPadClone.Controls
 			return Math.Max(4f, num4 - current);
 		}
 
-		private static bool TableHasVerticalMerges(Paragraph p)
+		private static int[] TableRowGroupEnds(Paragraph p)
 		{
-			if (p == null || p.TableCells == null) return false;
-			for (int r = 0; r < p.TableCells.Length; r++)
+			int rows = p == null || p.TableCells == null ? 0 : p.TableCells.Length;
+			int[] ends = new int[rows + 1];
+			int start = 0;
+			while (start < rows)
 			{
-				if (p.TableCells[r] == null) continue;
-				for (int c = 0; c < p.TableCells[r].Length; c++)
+				int end = start + 1;
+				bool grew = true;
+				while (grew)
 				{
-					TableCell cell = p.TableCells[r][c];
-					if (cell != null && cell.RowSpan > 1) return true;
+					grew = false;
+					for (int r = start; r < end && r < rows; r++)
+					{
+						TableCell[] row = p.TableCells[r];
+						if (row == null) continue;
+						for (int c = 0; c < row.Length; c++)
+						{
+							TableCell cell = row[c];
+							if (cell == null || cell.Covered) continue;
+							int cellEnd = r + Math.Max(1, cell.RowSpan);
+							if (cellEnd > end)
+							{
+								end = Math.Min(rows, cellEnd);
+								grew = true;
+							}
+						}
+					}
 				}
+				if (end <= start) end = start + 1;
+				for (int r = start; r < end; r++) ends[r] = end;
+				start = end;
 			}
-			return false;
+			ends[rows] = rows;
+			return ends;
 		}
 
 		private void AddTable(int paragraphIndex, Paragraph p, ref LayoutPage page, ref float y, float pageW, float bodyLeft, float top, float right, float bottom, float contentW)
@@ -1961,7 +1983,9 @@ namespace WordPadClone.Controls
 					rowHeights[r] = Math.Max(rowHeights[r], lineHeight + 8f);
 				}
 			}
-			bool canSplit = !TableHasVerticalMerges(p);
+			bool canSplit = true;
+			int[] groupEnds = TableRowGroupEnds(p);
+			bool headerSingle = groupEnds[0] == 1;
 			if (!canSplit)
 			{
 				float totalHeight = 0f;
@@ -1974,25 +1998,29 @@ namespace WordPadClone.Controls
 			int firstRow = 0;
 			while (firstRow < num2)
 			{
-				bool repeatHeader = p.RepeatTableHeader && firstRow > 0;
+				bool repeatHeader = p.RepeatTableHeader && firstRow > 0 && headerSingle;
 				float headerHeight = repeatHeader ? rowHeights[0] : 0f;
+				int groupEnd = groupEnds[firstRow];
+				if (groupEnd <= firstRow) groupEnd = firstRow + 1;
+				float groupHeight = 0f;
+				for (int r = firstRow; r < groupEnd; r++) groupHeight += rowHeights[r];
 				float available = page.BodyBottom - y - headerHeight;
-				if (available < rowHeights[firstRow] + 1f && y > page.BodyTop + 1f)
+				if (groupHeight > available + 0.5f && y > page.BodyTop + 1f)
 				{
 					AdvanceFlow(ref page, ref y);
 					continue;
 				}
-				int endRow = firstRow;
-				float fragmentHeight = headerHeight;
-				while (endRow < num2 && fragmentHeight + rowHeights[endRow] <= page.BodyBottom - y + 0.5f)
+				int endRow = groupEnd;
+				float fragmentHeight = headerHeight + groupHeight;
+				while (endRow < num2)
 				{
-					fragmentHeight += rowHeights[endRow];
-					endRow++;
-				}
-				if (endRow == firstRow)
-				{
-					endRow = firstRow + 1;
-					fragmentHeight = headerHeight + rowHeights[firstRow];
+					int nextEnd = groupEnds[endRow];
+					if (nextEnd <= endRow) nextEnd = endRow + 1;
+					float nextHeight = 0f;
+					for (int r = endRow; r < nextEnd; r++) nextHeight += rowHeights[r];
+					if (fragmentHeight + nextHeight > page.BodyBottom - y + 0.5f) break;
+					fragmentHeight += nextHeight;
+					endRow = nextEnd;
 				}
 				AddTableFragment(paragraphIndex, p, page, y, firstRow, endRow, num, num3, rowHeights, contentW, repeatHeader);
 				y += fragmentHeight + 6f;

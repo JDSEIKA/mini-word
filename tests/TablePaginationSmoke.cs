@@ -46,6 +46,23 @@ internal static class P
             if (count < 2) throw new Exception("table did not split into fragments: " + count);
             if (headerCells < count) throw new Exception("header was not repeated");
 
+            DocumentModel mergedDocument = new DocumentModel();
+            Paragraph mergedParagraph = new Paragraph();
+            string[][] mergedRows = new string[80][];
+            for (int r = 0; r < mergedRows.Length; r++) mergedRows[r] = new string[] { "fusion " + (r + 1), "dato" };
+            mergedParagraph.TableRows = mergedRows;
+            mergedParagraph.EnsureTableCells();
+            mergedParagraph.TableCells[0][0].RowSpan = 2;
+            mergedParagraph.TableCells[1][0].Covered = true;
+            mergedDocument.Paragraphs.Add(mergedParagraph);
+            editor.Document = mergedDocument;
+            Application.DoEvents();
+            IEnumerable mergedTables = (IEnumerable)typeof(NativeDocumentEditor).GetField("_tables",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(editor);
+            int mergedCount = 0;
+            foreach (object table in mergedTables) mergedCount++;
+            if (mergedCount < 2) throw new Exception("vertical merge table did not paginate");
+
             Console.WriteLine("TABLE_PAGINATION_SMOKE=PASS");
         }
         finally

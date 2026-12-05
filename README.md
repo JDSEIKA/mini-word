@@ -6,7 +6,7 @@ Procesador de textos de escritorio para Windows con un **motor tipográfico prop
 
 El ejecutable es un único `MiniWord.exe` de unos **482 KB** y solo depende de .NET Framework 4.0 o posterior.
 
-Versión: **0.0.29 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
+Versión: **0.0.30 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
 
 ## Ejecutable incluido en el repositorio
 
@@ -19,11 +19,11 @@ No es un archivo generado por una GitHub Action: está incluido para que pueda d
 
 ## Probar y reportar errores
 
-La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.29-beta).
+La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.30-beta).
 
-- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.29-beta/MiniWord.exe)
-- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.29-beta/MiniWord-Beta.zip)
-- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.29-beta/MiniWord-Installer.zip)
+- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.30-beta/MiniWord.exe)
+- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.30-beta/MiniWord-Beta.zip)
+- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.30-beta/MiniWord-Installer.zip)
 
 Para reportar un fallo usa el [formulario de error](https://github.com/JDSEIKA/mini-word/issues/new?template=bug_report.yml). Incluye un DOCX mínimo sin datos privados, la versión de Windows y los pasos exactos. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -176,7 +176,7 @@ Se cubre el subconjunto editable que utiliza un procesador de textos ligero:
 - tamaño de página, orientación, márgenes, encabezados y pies con campos de página;
 - la vista dibuja las hojas apiladas; rango de página, márgenes y encabezados coinciden con la impresión.
 
-Limitaciones conocidas: las celdas conservan varios tramos al abrir y guardar DOCX, y la edición mantiene los tramos existentes y aplica el formato de escritura al texto insertado; la vista divide las tablas largas por filas y repite la fila de encabezado; las tablas con fusiones verticales todavía no se dividen. Las fusiones verticales complejas se simplifican. Las columnas se aproximan por bandas y los saltos continuos se tratan como salto de página. El ajuste de texto es cuadrado/superior-inferior, no contorno exacto. Las notas no reservan espacio en el flujo y los comentarios se consultan en un panel; las respuestas y el estado resuelto son locales. Los objetos OLE se muestran mediante su vista previa, no se ejecutan y su conservación depende del paquete. En `.doc` se importan encabezados e imágenes del flujo Data, pero las formas Escher, los cuadros de texto y la asociación exacta con su ancla siguen siendo limitados. La corrección ortográfica requiere el corrector de Windows (Windows 8 o posterior) y su idioma debe estar instalado.
+Limitaciones conocidas: las celdas conservan varios tramos al abrir y guardar DOCX, y la edición mantiene los tramos existentes y aplica el formato de escritura al texto insertado; la vista divide las tablas largas por filas y repite la fila de encabezado; las tablas con fusiones verticales se dividen por grupos para no romper la celda fusionada. Las fusiones verticales complejas se simplifican. Las columnas se aproximan por bandas y los saltos continuos se tratan como salto de página. El ajuste de texto es cuadrado/superior-inferior, no contorno exacto. Las notas no reservan espacio en el flujo y los comentarios se consultan en un panel; las respuestas y el estado resuelto son locales. Los objetos OLE se muestran mediante su vista previa, no se ejecutan y su conservación depende del paquete. En `.doc` se importan encabezados e imágenes del flujo Data, pero las formas Escher, los cuadros de texto y la asociación exacta con su ancla siguen siendo limitados. La corrección ortográfica requiere el corrector de Windows (Windows 8 o posterior) y su idioma debe estar instalado.
 
 ## Motor tipográfico
 
