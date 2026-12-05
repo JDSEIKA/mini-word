@@ -39,6 +39,7 @@ namespace WordPadClone.Dialogs
             Controls.Add(label);
 
             _centimeters = new NumericUpDown();
+            _centimeters.AccessibleName = "Altura mínima en centímetros";
             _centimeters.Minimum = 0.2m;
             _centimeters.Maximum = 10m;
             _centimeters.DecimalPlaces = 1;

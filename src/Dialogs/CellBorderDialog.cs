@@ -31,6 +31,7 @@ namespace WordPadClone.Dialogs
             Controls.Add(colorLabel);
 
             _colorButton = new Button();
+            _colorButton.AccessibleName = "Color del borde";
             _colorButton.Text = "Elegir color...";
             _colorButton.Location = new Point(90, 14);
             _colorButton.Width = 150;
@@ -52,6 +53,7 @@ namespace WordPadClone.Dialogs
             Controls.Add(sizeLabel);
 
             _size = new NumericUpDown();
+            _size.AccessibleName = "Grosor del borde";
             _size.Minimum = 1;
             _size.Maximum = 6;
             _size.Value = 1;

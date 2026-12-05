@@ -5042,6 +5042,13 @@ namespace WordPadClone.Controls
 
 		protected override void OnKeyDown(KeyEventArgs e)
 		{
+			if (e.KeyCode == Keys.F10 && e.Shift && HasTableCellSelection)
+			{
+				ShowTableContextMenuAtSelection();
+				e.Handled = true;
+				e.SuppressKeyPress = true;
+				return;
+			}
 			base.OnKeyDown(e);
 			bool shift = e.Shift;
 			bool control = e.Control;
@@ -6220,6 +6227,13 @@ namespace WordPadClone.Controls
 
 		private void CellEditorKeyDown(object sender, KeyEventArgs e)
 		{
+			if (e.KeyCode == Keys.F10 && e.Shift && TableContextMenuRequested != null)
+			{
+				TableContextMenuRequested(_cellEditor.PointToScreen(new Point(8, 8)));
+				e.Handled = true;
+				e.SuppressKeyPress = true;
+				return;
+			}
 			if (e.KeyCode == Keys.Escape)
 			{
 				if (_cellEdit != null)
@@ -6444,6 +6458,25 @@ namespace WordPadClone.Controls
 				Rectangle bounds = new Rectangle((int)Math.Round(_cellEdit.X + (float)base.AutoScrollPosition.X) + 1, (int)Math.Round(_cellEdit.Y + (float)base.AutoScrollPosition.Y) + 1, Math.Max(10, (int)Math.Round(_cellEdit.Width) - 2), Math.Max(10, (int)Math.Round(_cellEdit.Height) - 2));
 				_cellEditor.Bounds = bounds;
 			}
+		}
+
+		public bool ShowTableContextMenuAtSelection()
+		{
+			if (_tableSelectionParagraph < 0 || TableContextMenuRequested == null) return false;
+			for (int i = 0; i < _tables.Count; i++)
+			{
+				if (_tables[i].Paragraph != _tableSelectionParagraph) continue;
+				for (int j = 0; j < _tables[i].Cells.Count; j++)
+				{
+					LayoutTableCell cell = _tables[i].Cells[j];
+					if (cell.Row == _tableSelectionStartRow && cell.Column == _tableSelectionStartColumn)
+					{
+						TableContextMenuRequested(PointToScreen(new Point((int)cell.X + 8, (int)cell.Y + 8)));
+						return true;
+					}
+				}
+			}
+			return false;
 		}
 
 		public void SelectTableCellAt(Point client)

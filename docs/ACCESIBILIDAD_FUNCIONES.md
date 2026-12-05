@@ -1,7 +1,7 @@
 # Auditoría de funciones y accesibilidad
 
 Fecha: **2026-11-18**  
-Versión: **0.0.31 Beta**
+Versión: **0.0.32 Beta**
 
 Este documento revisa los comandos públicos del editor y comprueba si tienen un acceso visible en la cinta, un diálogo, el ratón o un atajo de teclado. No se consideran “inaccesibles” las funciones internas de maquetación, impresión o edición de celdas.
 
@@ -68,3 +68,9 @@ No se detectó ninguna función de usuario importante sin acceso. Las únicas fu
 4. Las operaciones internas de tabla y celda, accesibles mediante los diálogos y el ratón.
 
 El salto de sección ya tiene botón en **Disposición → Sección**.
+
+## Tablas por teclado
+
+- `Shift+F10` abre el menú contextual de la celda o rango de tabla seleccionado.
+- Funciona también mientras el editor de celda está activo.
+- El menú incluye fusionar/dividir, color, bordes, márgenes, altura y filas/columnas.

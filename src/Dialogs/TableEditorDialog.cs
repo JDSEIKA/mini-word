@@ -32,6 +32,8 @@ namespace WordPadClone.Dialogs
             _grid.RowHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             _grid.RowHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             _grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            _grid.AccessibleName = "Celdas de la tabla";
+            _grid.AccessibleDescription = "Tabla editable; cada fila está numerada.";
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _grid.BackgroundColor = Color.White;
             _grid.BorderStyle = BorderStyle.FixedSingle;

@@ -66,6 +66,7 @@ namespace WordPadClone.Dialogs
             Controls.Add(label);
 
             NumericUpDown value = new NumericUpDown();
+            value.AccessibleName = caption;
             value.Minimum = 0m;
             value.Maximum = 5m;
             value.DecimalPlaces = 1;

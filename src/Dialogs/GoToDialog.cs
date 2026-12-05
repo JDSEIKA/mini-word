@@ -31,6 +31,7 @@ namespace WordPadClone.Dialogs
             Controls.Add(label);
 
             _page = new NumericUpDown();
+            _page.AccessibleName = "Número de página";
             _page.Minimum = 1;
             _page.Maximum = Math.Max(1, pageCount);
             _page.Value = 1;
