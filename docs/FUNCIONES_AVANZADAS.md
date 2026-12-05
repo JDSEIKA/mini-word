@@ -237,3 +237,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - **Tablas → Altura de fila** permite fijar una altura mínima o volver a automática.
 - Se aplica a la fila actual o al rango de filas seleccionado.
 - La altura se guarda en DOCX como `w:trHeight` con `hRule="atLeast"`.
+### Paginación de tablas
+
+- Las tablas largas se dividen por filas entre páginas.
+- Cada fragmento conserva su altura y el orden de las filas.
+- Las tablas con fusiones o encabezado repetido no se dividen todavía para no romper la estructura.

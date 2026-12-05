@@ -1946,60 +1946,93 @@ namespace WordPadClone.Controls
 					rowHeights[r] = Math.Max(rowHeights[r], lineHeight + 8f);
 				}
 			}
-			float[] rowTops = new float[num2];
-			float num5 = 0f;
-			for (int r = 0; r < num2; r++)
+			bool canSplit = !p.RepeatTableHeader && !TableHasMergedCells(p);
+			if (!canSplit)
 			{
-				rowTops[r] = num5;
-				num5 += rowHeights[r];
+				float totalHeight = 0f;
+				for (int r = 0; r < num2; r++) totalHeight += rowHeights[r];
+				if (y + totalHeight > page.BodyBottom) AdvanceFlow(ref page, ref y);
+				AddTableFragment(paragraphIndex, p, page, y, 0, num2, num, num3, rowHeights, contentW);
+				y += totalHeight + 6f;
+				return;
 			}
-			if (y + num5 > page.BodyBottom)
+			int firstRow = 0;
+			while (firstRow < num2)
 			{
-				AdvanceFlow(ref page, ref y);
+				float available = page.BodyBottom - y;
+				if (available < rowHeights[firstRow] + 1f && y > page.BodyTop + 1f)
+				{
+					AdvanceFlow(ref page, ref y);
+					continue;
+				}
+				int endRow = firstRow;
+				float fragmentHeight = 0f;
+				while (endRow < num2 && fragmentHeight + rowHeights[endRow] <= available + 0.5f)
+				{
+					fragmentHeight += rowHeights[endRow];
+					endRow++;
+				}
+				if (endRow == firstRow)
+				{
+					endRow = firstRow + 1;
+					fragmentHeight = rowHeights[firstRow];
+				}
+				AddTableFragment(paragraphIndex, p, page, y, firstRow, endRow, num, num3, rowHeights, contentW);
+				y += fragmentHeight + 6f;
+				firstRow = endRow;
+				if (firstRow < num2) AdvanceFlow(ref page, ref y);
 			}
+		}
+
+		private void AddTableFragment(int paragraphIndex, Paragraph p, LayoutPage page, float y,
+			int firstRow, int endRow, int columns, float columnWidth, float[] rowHeights, float contentW)
+		{
+			float height = 0f;
+			for (int r = firstRow; r < endRow; r++) height += rowHeights[r];
 			LayoutTable layoutTable = new LayoutTable();
 			layoutTable.Page = page.Index;
 			layoutTable.Paragraph = paragraphIndex;
 			layoutTable.X = page.BodyLeft;
 			layoutTable.Y = y;
 			layoutTable.Width = contentW;
-			layoutTable.Height = num5;
-			layoutTable.RowHeight = num4;
-			for (int j = 0; j < num2; j++)
+			layoutTable.Height = height;
+			layoutTable.RowHeight = Math.Max(24f, GetDefaultLineHeight() + 8f);
+			float[] localTops = new float[Math.Max(1, endRow - firstRow)];
+			float top = 0f;
+			for (int r = firstRow; r < endRow; r++)
 			{
+				localTops[r - firstRow] = top;
 				LayoutTableRow layoutTableRow = new LayoutTableRow();
-				layoutTableRow.Y = y + rowTops[j];
-				layoutTableRow.Height = rowHeights[j];
+				layoutTableRow.Y = y + top;
+				layoutTableRow.Height = rowHeights[r];
 				layoutTable.Rows.Add(layoutTableRow);
+				top += rowHeights[r];
 			}
-			for (int k = 0; k < num2; k++)
+			for (int k = firstRow; k < endRow; k++)
 			{
 				TableCell[] array = p.TableCells[k] ?? new TableCell[0];
 				for (int l = 0; l < array.Length; l++)
 				{
 					TableCell tableCell = array[l];
-					if (tableCell != null && !tableCell.Covered)
-					{
-						int num6 = Math.Max(1, Math.Min(tableCell.RowSpan, num2 - k));
-						int num7 = Math.Max(1, Math.Min(tableCell.ColSpan, num - l));
-						LayoutTableCell layoutTableCell = new LayoutTableCell();
-						layoutTableCell.Cell = tableCell;
-						layoutTableCell.Paragraph = paragraphIndex;
-						layoutTableCell.Row = k;
-						layoutTableCell.Column = l;
-						layoutTableCell.X = layoutTable.X + (float)l * num3;
-						layoutTableCell.Y = layoutTable.Y + rowTops[k];
-						layoutTableCell.Width = num3 * (float)num7;
-						float cellHeight = 0f;
-						for (int r = k; r < k + num6; r++) cellHeight += rowHeights[r];
-						layoutTableCell.Height = cellHeight;
-						layoutTable.Cells.Add(layoutTableCell);
-					}
+					if (tableCell == null || tableCell.Covered) continue;
+					int spanRows = Math.Max(1, Math.Min(tableCell.RowSpan, endRow - k));
+					int spanColumns = Math.Max(1, Math.Min(tableCell.ColSpan, columns - l));
+					LayoutTableCell layoutCell = new LayoutTableCell();
+					layoutCell.Cell = tableCell;
+					layoutCell.Paragraph = paragraphIndex;
+					layoutCell.Row = k;
+					layoutCell.Column = l;
+					layoutCell.X = layoutTable.X + (float)l * columnWidth;
+					layoutCell.Y = y + localTops[k - firstRow];
+					layoutCell.Width = columnWidth * (float)spanColumns;
+					float cellHeight = 0f;
+					for (int r = k; r < k + spanRows; r++) cellHeight += rowHeights[r];
+					layoutCell.Height = cellHeight;
+					layoutTable.Cells.Add(layoutCell);
 				}
 			}
 			page.Tables.Add(layoutTable);
 			_tables.Add(layoutTable);
-			y += num5 + 6f;
 		}
 
 		protected override void OnPaint(PaintEventArgs e)
