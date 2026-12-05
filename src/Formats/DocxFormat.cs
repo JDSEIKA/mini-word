@@ -884,6 +884,14 @@ namespace WordPadClone.Formats
             w.WriteEndElement();
         }
 
+        private static void WriteCellMargin(XmlWriter w, string side, int twips)
+        {
+            w.WriteStartElement("w", side, W.NamespaceName);
+            w.WriteAttributeString("w", "w", W.NamespaceName, Math.Max(0, twips).ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("w", "type", W.NamespaceName, "dxa");
+            w.WriteEndElement();
+        }
+
         private static void WriteTableCell(XmlWriter w, string text, int colSpan, int rowSpan,
             bool verticalContinue, int cellWidth, TableCell cell, List<HyperlinkPart> hyperlinks)
         {
@@ -919,6 +927,16 @@ namespace WordPadClone.Formats
                     w.WriteAttributeString("w", "color", W.NamespaceName, ColorHex(cell.BorderColor.Value));
                     w.WriteEndElement();
                 }
+                w.WriteEndElement();
+            }
+            if (cell != null && (cell.MarginLeftTwips > 0 || cell.MarginRightTwips > 0
+                || cell.MarginTopTwips > 0 || cell.MarginBottomTwips > 0))
+            {
+                w.WriteStartElement("w", "tcMar", W.NamespaceName);
+                WriteCellMargin(w, "left", cell.MarginLeftTwips);
+                WriteCellMargin(w, "right", cell.MarginRightTwips);
+                WriteCellMargin(w, "top", cell.MarginTopTwips);
+                WriteCellMargin(w, "bottom", cell.MarginBottomTwips);
                 w.WriteEndElement();
             }
             if (rowSpan > 1)
@@ -3653,6 +3671,14 @@ namespace WordPadClone.Formats
                             if (shd != null) cell.Shading = ReadColor((string)shd.Attribute(W + "fill"));
                             XElement tcBorders = tcPr.Element(W + "tcBorders");
                             if (tcBorders != null) ReadBorders(tcBorders, cell);
+                            XElement tcMar = tcPr.Element(W + "tcMar");
+                            if (tcMar != null)
+                            {
+                                cell.MarginLeftTwips = ReadCellMargin(tcMar, "left");
+                                cell.MarginRightTwips = ReadCellMargin(tcMar, "right");
+                                cell.MarginTopTwips = ReadCellMargin(tcMar, "top");
+                                cell.MarginBottomTwips = ReadCellMargin(tcMar, "bottom");
+                            }
                         }
                         while (rowCells.Count < column) rowCells.Add(new TableCell { Covered = true });
                         rowCells.Add(cell);
@@ -3712,7 +3738,16 @@ namespace WordPadClone.Formats
                 return null;
             }
 
-            private static void ReadBorders(XElement borders, TableCell cell)
+            private static int ReadCellMargin(XElement tcMar, string side)
+        {
+            XElement element = tcMar.Element(W + side);
+            if (element == null) return 0;
+            int value;
+            return int.TryParse((string)element.Attribute(W + "w"), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out value) ? Math.Max(0, value) : 0;
+        }
+
+        private static void ReadBorders(XElement borders, TableCell cell)
             {
                 if (borders == null || cell == null) return;
                 foreach (XElement border in borders.Elements())

@@ -580,6 +580,7 @@ namespace WordPadClone
             group.Strip.Items.Add(IconButton("Sin color", "table", delegate { ClearCellColor(); }));
             group.Strip.Items.Add(LargeButton("Bordes de celda", "table", delegate { ChooseCellBorder(); }));
             group.Strip.Items.Add(LargeButton("Altura de fila", "table", delegate { ChooseRowHeight(); }));
+            group.Strip.Items.Add(LargeButton("Márgenes de celda", "table", delegate { ChooseCellMargins(); }));
             group.Strip.Items.Add(LargeButton("Repetir encabezado", "table", delegate { if (!_editor.ToggleRepeatTableHeader()) MessageBox.Show(this, "Seleccione una tabla.", "Tabla", MessageBoxButtons.OK, MessageBoxIcon.Information); FocusEditor(); }));
             return group;
         }
@@ -1831,6 +1832,9 @@ namespace WordPadClone
             ToolStripMenuItem rowHeight = new ToolStripMenuItem("Altura de fila...");
             rowHeight.Click += delegate { ChooseRowHeight(); };
             menu.Items.Add(rowHeight);
+            ToolStripMenuItem cellMargins = new ToolStripMenuItem("Márgenes de celda...");
+            cellMargins.Click += delegate { ChooseCellMargins(); };
+            menu.Items.Add(cellMargins);
             menu.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem addRow = new ToolStripMenuItem("Añadir fila");
             addRow.Click += delegate { _editor.AddTableRow(); FocusEditor(); };
@@ -1850,6 +1854,22 @@ namespace WordPadClone
                 split.Enabled = _editor.HasTableCellSelection;
             };
             return menu;
+        }
+        private void ChooseCellMargins()
+        {
+            using (CellMarginsDialog dialog = new CellMarginsDialog())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                if (!_editor.SetSelectedTableCellMargins(dialog.LeftTwips, dialog.RightTwips,
+                    dialog.TopTwips, dialog.BottomTwips))
+                {
+                    MessageBox.Show(this, "Seleccione una celda o una tabla.", "Márgenes de celda",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                _dirty = true;
+            }
+            FocusEditor();
         }
         private void ChooseRowHeight()
         {

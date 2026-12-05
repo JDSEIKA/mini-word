@@ -150,6 +150,7 @@ internal static class P
         runCell.Alignment = ParagraphAlignment.Center;
         runCell.Shading = Color.FromArgb(255, 242, 204);
         runCell.BorderColor = Color.FromArgb(40, 80, 140); runCell.BorderSize = 2;
+        runCell.MarginLeftTwips = 120; runCell.MarginRightTwips = 120; runCell.MarginTopTwips = 60; runCell.MarginBottomTwips = 60;
         runCell.Runs.Add(firstCellRun); runCell.Runs.Add(secondCellRun); runCell.SyncFromRuns();
         tableRunsPara.TableRowHeightsTwips = new int[] { 567 };
         tableRuns.Paragraphs.Add(tableRunsPara);

@@ -242,3 +242,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - Las tablas largas se dividen por filas entre páginas.
 - Cada fragmento conserva su altura y el orden de las filas.
 - Las tablas con fusiones o encabezado repetido no se dividen todavía para no romper la estructura.
+### Márgenes de celda
+
+- **Tablas → Márgenes de celda** permite ajustar izquierda, derecha, superior e inferior.
+- Se aplica a una celda o a un rango.
+- Se guarda en DOCX como `w:tcMar`.

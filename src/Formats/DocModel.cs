@@ -430,6 +430,10 @@ namespace WordPadClone.Formats
         public string LinkUrl;
         public RunFormat Format;
         public ParagraphAlignment Alignment = ParagraphAlignment.Left;
+        public int MarginLeftTwips;
+        public int MarginRightTwips;
+        public int MarginTopTwips;
+        public int MarginBottomTwips;
 
         public TableCell Clone()
         {
@@ -446,6 +450,10 @@ namespace WordPadClone.Formats
                 Italic = Italic,
                 LinkUrl = LinkUrl,
                 Alignment = Alignment,
+                MarginLeftTwips = MarginLeftTwips,
+                MarginRightTwips = MarginRightTwips,
+                MarginTopTwips = MarginTopTwips,
+                MarginBottomTwips = MarginBottomTwips,
                 Format = Format == null ? null : Format.Clone()
             };
             for (int i = 0; i < Runs.Count; i++) copy.Runs.Add(Runs[i].Clone());

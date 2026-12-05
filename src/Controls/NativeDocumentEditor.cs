@@ -2697,7 +2697,7 @@ namespace WordPadClone.Controls
 						}
 						if (layoutTableCell.Cell != null && !string.IsNullOrEmpty(layoutTableCell.Cell.Text))
 						{
-							RectangleF layoutRectangle = new RectangleF(layoutTableCell.X + 4f, layoutTableCell.Y + 3f, Math.Max(1f, layoutTableCell.Width - 8f), Math.Max(1f, layoutTableCell.Height - 5f));
+							RectangleF layoutRectangle = new RectangleF(layoutTableCell.X + CellMarginLeft(layoutTableCell.Cell), layoutTableCell.Y + CellMarginTop(layoutTableCell.Cell), Math.Max(1f, layoutTableCell.Width - CellMarginLeft(layoutTableCell.Cell) - CellMarginRight(layoutTableCell.Cell)), Math.Max(1f, layoutTableCell.Height - CellMarginTop(layoutTableCell.Cell) - CellMarginBottom(layoutTableCell.Cell)));
 							RunFormat cellFormat = layoutTableCell.Cell.Format;
 							if (cellFormat == null)
 							{
@@ -2734,11 +2734,35 @@ namespace WordPadClone.Controls
 			}
 		}
 
+		private float CellMarginLeft(TableCell cell)
+		{
+			return cell != null && cell.MarginLeftTwips > 0
+				? (float)cell.MarginLeftTwips * (1f / 15f) * _zoom : 4f;
+		}
+
+		private float CellMarginRight(TableCell cell)
+		{
+			return cell != null && cell.MarginRightTwips > 0
+				? (float)cell.MarginRightTwips * (1f / 15f) * _zoom : 4f;
+		}
+
+		private float CellMarginTop(TableCell cell)
+		{
+			return cell != null && cell.MarginTopTwips > 0
+				? (float)cell.MarginTopTwips * (1f / 15f) * _zoom : 3f;
+		}
+
+		private float CellMarginBottom(TableCell cell)
+		{
+			return cell != null && cell.MarginBottomTwips > 0
+				? (float)cell.MarginBottomTwips * (1f / 15f) * _zoom : 2f;
+		}
+
 		private float CellTextHeight(TableCell cell, float width)
 		{
 			if (cell == null) return 0f;
 			cell.EnsureRuns();
-			float available = Math.Max(8f, width - 8f);
+			float available = Math.Max(8f, width - CellMarginLeft(cell) - CellMarginRight(cell));
 			float maxFontHeight = 0f;
 			float x = 0f;
 			int lines = 1;
@@ -2789,10 +2813,10 @@ namespace WordPadClone.Controls
 		private void DrawCellRuns(Graphics g, LayoutTableCell cell, StringFormat format)
 		{
 			if (cell == null || cell.Cell == null) return;
-			float left = cell.X + 4f;
-			float top = cell.Y + 3f;
-			float right = cell.X + Math.Max(1f, cell.Width - 8f);
-			float bottom = cell.Y + Math.Max(1f, cell.Height - 3f);
+			float left = cell.X + CellMarginLeft(cell.Cell);
+			float top = cell.Y + CellMarginTop(cell.Cell);
+			float right = cell.X + Math.Max(1f, cell.Width - CellMarginRight(cell.Cell));
+			float bottom = cell.Y + Math.Max(1f, cell.Height - CellMarginBottom(cell.Cell));
 			cell.Cell.EnsureRuns();
 			float totalWidth = 0f;
 			float maxAscent = 0f;
@@ -2899,7 +2923,7 @@ namespace WordPadClone.Controls
 					|| error.Paragraph != cell.Paragraph || error.Start < 0 || error.Length <= 0
 					|| error.Start >= text.Length) continue;
 				int length = Math.Min(error.Length, text.Length - error.Start);
-				float x = cell.X + 4f;
+				float x = cell.X + CellMarginLeft(cell.Cell);
 				float width = 0f;
 				cell.Cell.EnsureRuns();
 				int offset = 0;
@@ -3932,7 +3956,7 @@ namespace WordPadClone.Controls
 					{
 						if (cell.Cell.Runs.Count > 0)
 						{
-							int offset = CellOffsetAtX(cell.Cell, x - cell.X - 4f);
+							int offset = CellOffsetAtX(cell.Cell, x - cell.X - CellMarginLeft(cell.Cell));
 							TableCellRun run = cell.Cell.RunAt(offset);
 							if (run != null && !string.IsNullOrEmpty(run.LinkUrl)) return run.LinkUrl;
 						}
@@ -5244,6 +5268,62 @@ namespace WordPadClone.Controls
 				_anchor = new CaretPos(_caret.P, _caret.Offset);
 				AfterEdit();
 			}
+		}
+
+		public bool SetSelectedTableCellMargins(int left, int right, int top, int bottom)
+		{
+			if (_document == null) return false;
+			bool changed = false;
+			PushUndo();
+			left = Math.Max(0, Math.Min(2880, left));
+			right = Math.Max(0, Math.Min(2880, right));
+			top = Math.Max(0, Math.Min(2880, top));
+			bottom = Math.Max(0, Math.Min(2880, bottom));
+			if (IsEditingTableCell && _cellEdit != null && _cellEdit.Cell != null)
+			{
+				_cellEdit.Cell.MarginLeftTwips = left;
+				_cellEdit.Cell.MarginRightTwips = right;
+				_cellEdit.Cell.MarginTopTwips = top;
+				_cellEdit.Cell.MarginBottomTwips = bottom;
+				changed = true;
+			}
+			else if (_tableSelectionParagraph >= 0 && _tableSelectionParagraph < _document.Paragraphs.Count)
+			{
+				Paragraph table = _document.Paragraphs[_tableSelectionParagraph];
+				if (table.TableRows != null)
+				{
+					table.EnsureTableCells();
+					if (table.TableCells != null)
+					{
+						int row1 = Math.Min(_tableSelectionStartRow, _tableSelectionEndRow);
+						int row2 = Math.Max(_tableSelectionStartRow, _tableSelectionEndRow);
+						int col1 = Math.Min(_tableSelectionStartColumn, _tableSelectionEndColumn);
+						int col2 = Math.Max(_tableSelectionStartColumn, _tableSelectionEndColumn);
+						for (int r = Math.Max(0, row1); r <= row2 && r < table.TableCells.Length; r++)
+						{
+							if (table.TableCells[r] == null) continue;
+							for (int c = Math.Max(0, col1); c <= col2 && c < table.TableCells[r].Length; c++)
+							{
+								TableCell cell = table.TableCells[r][c];
+								if (cell == null || cell.Covered) continue;
+								cell.MarginLeftTwips = left;
+								cell.MarginRightTwips = right;
+								cell.MarginTopTwips = top;
+								cell.MarginBottomTwips = bottom;
+								changed = true;
+							}
+						}
+					}
+				}
+			}
+			if (!changed)
+			{
+				Undo();
+				return false;
+			}
+			InvalidateLayout(true);
+			OnTextChanged();
+			return true;
 		}
 
 		public bool SetSelectedTableRowHeight(int twips)
