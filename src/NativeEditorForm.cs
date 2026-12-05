@@ -199,7 +199,7 @@ namespace WordPadClone
             Panel host = new Panel();
             host.Dock = DockStyle.Top;
             host.Height = 166;
-            host.BackColor = OfficeTheme.TabBack;
+            host.BackColor = OfficeTheme.PageBack;
             host.Padding = new Padding(0);
 
             TabControl tabs = new TabControl();
@@ -307,7 +307,7 @@ namespace WordPadClone
         private static TabPage NewRibbonPage(string text)
         {
             TabPage page = new TabPage(text);
-            page.BackColor = OfficeTheme.RibbonBack;
+            page.BackColor = OfficeTheme.PageBack;
             page.UseVisualStyleBackColor = false;
             page.Padding = new Padding(0, 34, 0, 0);
             return page;
@@ -320,7 +320,7 @@ namespace WordPadClone
             flow.WrapContents = false;
             flow.AutoScroll = true;
             flow.Padding = new Padding(6, 4, 6, 2);
-            flow.BackColor = OfficeTheme.RibbonBack;
+            flow.BackColor = OfficeTheme.PageBack;
             page.Controls.Add(flow);
             return flow;
         }
