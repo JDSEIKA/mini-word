@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Text;
 using System.Globalization;
 using System.Drawing.Printing;
+using System.Diagnostics;
 using System.IO;
 using Mutex = System.Threading.Mutex;
 using System.Windows.Forms;
@@ -64,6 +65,7 @@ namespace WordPadClone
         private bool _applyingFormatPainter;
         private FileStream _recoveryLock;
         private ContextMenuStrip _tableMenu;
+        private bool _updateChecking;
 
         public NativeEditorForm(string[] args)
         {
@@ -926,6 +928,7 @@ namespace WordPadClone
         {
             RibbonGroup group = NewGroup("Ayuda");
             group.Strip.Items.Add(LargeButton("Ayuda", "help", delegate { ShowHelp(); }));
+            group.Strip.Items.Add(LargeButton("Buscar actualizaciones", "find", delegate { CheckUpdates(); }));
             group.Strip.Items.Add(LargeButton("Acerca de", "info", delegate { ShowAbout(); }));
             return group;
         }
@@ -948,6 +951,49 @@ namespace WordPadClone
             _spellDialog.Show(this);
         }
 
+        private void CheckUpdates()
+        {
+            if (_updateChecking) return;
+            _updateChecking = true;
+            _stateLabel.Text = "Buscando actualizaciones...";
+            UpdateChecker.CheckAsync(delegate(UpdateInfo info)
+            {
+                if (IsDisposed) return;
+                BeginInvoke(new Action(delegate { CompleteUpdateCheck(info, null); }));
+            }, delegate(Exception ex)
+            {
+                if (IsDisposed) return;
+                BeginInvoke(new Action(delegate { CompleteUpdateCheck(null, ex); }));
+            });
+        }
+
+        private void CompleteUpdateCheck(UpdateInfo info, Exception error)
+        {
+            _updateChecking = false;
+            if (error != null || info == null)
+            {
+                _stateLabel.Text = "No se pudo comprobar la actualización";
+                MessageBox.Show(this, "No se pudo comprobar si hay una versión nueva.",
+                    "Actualizaciones", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!UpdateChecker.IsNewer(AppInfo.VersionTag, info.Tag))
+            {
+                _stateLabel.Text = "Mini Word está actualizado";
+                MessageBox.Show(this, "Ya tienes la última versión disponible: " + AppInfo.Version,
+                    "Actualizaciones", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            _stateLabel.Text = "Actualización disponible: " + info.Tag;
+            DialogResult answer = MessageBox.Show(this,
+                "Hay una versión nueva: " + info.Tag + "\n\n¿Abrir la página de descarga?",
+                "Actualizaciones", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer == DialogResult.Yes)
+            {
+                try { Process.Start(new ProcessStartInfo(info.Url) { UseShellExecute = true }); }
+                catch (Exception ex) { CrashLog.Write("Actualización", ex); }
+            }
+        }
         private void ShowHelp()
         {
             using (HelpDialog dialog = new HelpDialog())
