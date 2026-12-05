@@ -247,3 +247,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - **Tablas → Márgenes de celda** permite ajustar izquierda, derecha, superior e inferior.
 - Se aplica a una celda o a un rango.
 - Se guarda en DOCX como `w:tcMar`.
+### Campos mixtos y TOC
+
+- Un párrafo con campos conocidos y campos complejos desconocidos conserva el XML original si no se editó.
+- `F9` actualiza los campos y también los números de página del índice.
+- Los campos desconocidos no se reinterpretan ni se ejecutan.

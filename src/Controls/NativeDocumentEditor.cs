@@ -7112,6 +7112,7 @@ namespace WordPadClone.Controls
 			if (_document == null) return false;
 			EnsureHandleLayout();
 			bool changed = RefreshFieldValues();
+			if (TableOfContents.RefreshPages(_document, PageForParagraphIndex)) changed = true;
 			if (changed)
 			{
 				InvalidateLayout(true);

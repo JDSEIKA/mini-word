@@ -2868,10 +2868,16 @@ namespace WordPadClone.Formats
                         || string.Equals(name, "sdt", StringComparison.OrdinalIgnoreCase))
                     {
                         preserve = true;
-                        break;
+                        if (string.Equals(name, "instrText", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(name, "fldChar", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(name, "sdt", StringComparison.OrdinalIgnoreCase))
+                            p.HasUnmodeledField = true;
+                        if (string.Equals(name, "fldSimple", StringComparison.OrdinalIgnoreCase)
+                            && FieldText.ParseInstruction((string)node.Attribute(W + "instr") ?? string.Empty) == FieldKind.None)
+                            p.HasUnmodeledField = true;
                     }
                 }
-                if (p.HasModeledField) preserve = false;
+                if (p.HasModeledField && !p.HasUnmodeledField) preserve = false;
                 if (preserve)
                 {
                     p.PreservedXml = element.ToString(SaveOptions.DisableFormatting);

@@ -283,6 +283,7 @@ namespace WordPadClone.Formats
         public string StyleName = string.Empty;
         public bool RepeatTableHeader;
         public bool HasModeledField;
+        public bool HasUnmodeledField;
         public bool IsTocEntry;
         public bool IsTocTitle;
         public int TocLevel = 1;
