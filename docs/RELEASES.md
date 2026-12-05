@@ -4,7 +4,7 @@
 
 **Mini Word 0.0.33 Beta**
 
-- Ejecutable: 467 KB.
+- Ejecutable: 487 KB.
 - Release: https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.33-beta
 - Atajos: [`ATAJOS_TECLADO.md`](ATAJOS_TECLADO.md).
 - Alcance: [`BETA_SCOPE.md`](BETA_SCOPE.md).
