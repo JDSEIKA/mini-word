@@ -8,6 +8,9 @@ try {
     & cmd /c build.cmd
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
+    & (Join-Path $PSScriptRoot "VersionConsistency.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "version consistency failed" }
+
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force (Join-Path $tmp "test-assets") | Out-Null
     Copy-Item ".\test-assets\sample.doc", ".\test-assets\ascii.doc" (Join-Path $tmp "test-assets") -Force

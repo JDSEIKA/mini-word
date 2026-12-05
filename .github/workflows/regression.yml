@@ -1,0 +1,18 @@
+name: Windows regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and run regression
+        shell: powershell
+        run: .\tests\run-regression.ps1
