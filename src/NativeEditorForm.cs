@@ -579,6 +579,7 @@ namespace WordPadClone
             group.Strip.Items.Add(LargeButton("Color de celda", "color", delegate { ChooseCellColor(); }));
             group.Strip.Items.Add(IconButton("Sin color", "table", delegate { ClearCellColor(); }));
             group.Strip.Items.Add(LargeButton("Bordes de celda", "table", delegate { ChooseCellBorder(); }));
+            group.Strip.Items.Add(LargeButton("Altura de fila", "table", delegate { ChooseRowHeight(); }));
             group.Strip.Items.Add(LargeButton("Repetir encabezado", "table", delegate { if (!_editor.ToggleRepeatTableHeader()) MessageBox.Show(this, "Seleccione una tabla.", "Tabla", MessageBoxButtons.OK, MessageBoxIcon.Information); FocusEditor(); }));
             return group;
         }
@@ -1827,6 +1828,9 @@ namespace WordPadClone
             ToolStripMenuItem border = new ToolStripMenuItem("Bordes de celda...");
             border.Click += delegate { ChooseCellBorder(); };
             menu.Items.Add(border);
+            ToolStripMenuItem rowHeight = new ToolStripMenuItem("Altura de fila...");
+            rowHeight.Click += delegate { ChooseRowHeight(); };
+            menu.Items.Add(rowHeight);
             menu.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem addRow = new ToolStripMenuItem("Añadir fila");
             addRow.Click += delegate { _editor.AddTableRow(); FocusEditor(); };
@@ -1846,6 +1850,21 @@ namespace WordPadClone
                 split.Enabled = _editor.HasTableCellSelection;
             };
             return menu;
+        }
+        private void ChooseRowHeight()
+        {
+            using (RowHeightDialog dialog = new RowHeightDialog())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                if (!_editor.SetSelectedTableRowHeight(dialog.HeightTwips))
+                {
+                    MessageBox.Show(this, "Seleccione una fila de tabla.", "Altura de fila",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                _dirty = true;
+            }
+            FocusEditor();
         }
         private void ChooseCellBorder()
         {

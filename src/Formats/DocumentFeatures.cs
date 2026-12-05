@@ -590,6 +590,8 @@ namespace WordPadClone.Formats
             p.TabStopsTwips = source.TabStopsTwips == null ? new int[0] : (int[])source.TabStopsTwips.Clone();
             p.TableRows = CloneRows(source.TableRows);
             p.TableWidthTwips = source.TableWidthTwips;
+            p.TableRowHeightsTwips = source.TableRowHeightsTwips == null
+                ? null : (int[])source.TableRowHeightsTwips.Clone();
             p.TableStyleName = source.TableStyleName;
             p.TableShading = source.TableShading;
             p.TableBorderColor = source.TableBorderColor;

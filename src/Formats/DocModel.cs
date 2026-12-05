@@ -314,6 +314,7 @@ namespace WordPadClone.Formats
         // and each string is one cell. Inlines is empty for table blocks.
         public string[][] TableRows;
         public int TableWidthTwips;
+        public int[] TableRowHeightsTwips;
         public string TableStyleName = string.Empty;
         public Color? TableShading;
         public Color? TableBorderColor;

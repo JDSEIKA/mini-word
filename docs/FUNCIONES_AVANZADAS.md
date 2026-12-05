@@ -232,3 +232,8 @@ Al hacer clic derecho sobre una celda o un rango seleccionado aparece un menú c
 - **Tablas → Bordes de celda** permite elegir color y grosor.
 - Se aplica a la celda o al rango seleccionado.
 - El borde se guarda en DOCX como `w:tcBorders`.
+### Altura de fila
+
+- **Tablas → Altura de fila** permite fijar una altura mínima o volver a automática.
+- Se aplica a la fila actual o al rango de filas seleccionado.
+- La altura se guarda en DOCX como `w:trHeight` con `hRule="atLeast"`.

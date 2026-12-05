@@ -1925,7 +1925,13 @@ namespace WordPadClone.Controls
 			float num3 = contentW / (float)num;
 			float num4 = Math.Max(24f, GetDefaultLineHeight() + 8f);
 			float[] rowHeights = new float[num2];
-			for (int r = 0; r < num2; r++) rowHeights[r] = num4;
+			for (int r = 0; r < num2; r++)
+			{
+				rowHeights[r] = num4;
+				if (p.TableRowHeightsTwips != null && r < p.TableRowHeightsTwips.Length
+					&& p.TableRowHeightsTwips[r] > 0)
+					rowHeights[r] = Math.Max(rowHeights[r], (float)p.TableRowHeightsTwips[r] * (1f / 15f) * _zoom);
+			}
 			for (int r = 0; r < num2; r++)
 			{
 				TableCell[] row = p.TableCells[r];
@@ -5207,6 +5213,35 @@ namespace WordPadClone.Controls
 			}
 		}
 
+		public bool SetSelectedTableRowHeight(int twips)
+		{
+			int paragraphIndex = IsEditingTableCell ? _cellEditParagraph : TableParagraphForEditing();
+			if (paragraphIndex < 0 || paragraphIndex >= _document.Paragraphs.Count) return false;
+			Paragraph table = _document.Paragraphs[paragraphIndex];
+			if (table.TableRows == null) return false;
+			table.EnsureTableCells();
+			if (table.TableCells == null || table.TableCells.Length == 0) return false;
+			int first = IsEditingTableCell && _cellEdit != null
+				? _cellEdit.Row : Math.Min(_tableSelectionStartRow, _tableSelectionEndRow);
+			int last = IsEditingTableCell && _cellEdit != null
+				? _cellEdit.Row : Math.Max(_tableSelectionStartRow, _tableSelectionEndRow);
+			first = Math.Max(0, Math.Min(table.TableCells.Length - 1, first));
+			last = Math.Max(first, Math.Min(table.TableCells.Length - 1, last));
+			PushUndo();
+			if (table.TableRowHeightsTwips == null || table.TableRowHeightsTwips.Length != table.TableCells.Length)
+			{
+				int[] heights = new int[table.TableCells.Length];
+				if (table.TableRowHeightsTwips != null)
+					Array.Copy(table.TableRowHeightsTwips, heights,
+						Math.Min(heights.Length, table.TableRowHeightsTwips.Length));
+				table.TableRowHeightsTwips = heights;
+			}
+			for (int r = first; r <= last; r++) table.TableRowHeightsTwips[r] = Math.Max(0, twips);
+			InvalidateLayout(true);
+			OnTextChanged();
+			return true;
+		}
+
 		public bool SetTableCellBorder(Color? color, int size)
 		{
 			if (_document == null) return false;
@@ -5575,6 +5610,13 @@ namespace WordPadClone.Controls
 				}
 			}
 			p.TableCells = rows;
+			int[] heights = new int[rows.Length];
+			if (p.TableRowHeightsTwips != null)
+			{
+				for (int r = 0; r < p.TableRowHeightsTwips.Length && r < insertAt; r++) heights[r] = p.TableRowHeightsTwips[r];
+				for (int r = insertAt; r < p.TableRowHeightsTwips.Length && r + 1 < heights.Length; r++) heights[r + 1] = p.TableRowHeightsTwips[r];
+			}
+			p.TableRowHeightsTwips = heights;
 			p.SyncTableRows();
 			_tableSelectionParagraph = -1;
 			InvalidateLayout(true);
@@ -5599,6 +5641,13 @@ namespace WordPadClone.Controls
 			for (int r = 0, d = 0; r < p.TableCells.Length; r++)
 				if (r != removeAt) rows[d++] = p.TableCells[r];
 			p.TableCells = rows;
+			int[] heights = new int[rows.Length];
+			if (p.TableRowHeightsTwips != null)
+			{
+				for (int r = 0, d = 0; r < p.TableRowHeightsTwips.Length; r++)
+					if (r != removeAt && d < heights.Length) heights[d++] = p.TableRowHeightsTwips[r];
+			}
+			p.TableRowHeightsTwips = heights;
 			p.SyncTableRows();
 			_tableSelectionParagraph = -1;
 			InvalidateLayout(true);

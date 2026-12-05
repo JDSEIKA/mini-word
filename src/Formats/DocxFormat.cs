@@ -827,11 +827,25 @@ namespace WordPadClone.Formats
             for (int r = 0; r < rows.Length; r++)
             {
                 w.WriteStartElement("w", "tr", W.NamespaceName);
-                if (r == 0 && p.RepeatTableHeader)
+                bool header = r == 0 && p.RepeatTableHeader;
+                int rowHeight = p.TableRowHeightsTwips != null && r < p.TableRowHeightsTwips.Length
+                    ? p.TableRowHeightsTwips[r] : 0;
+                if (header || rowHeight > 0)
                 {
                     w.WriteStartElement("w", "trPr", W.NamespaceName);
-                    w.WriteStartElement("w", "tblHeader", W.NamespaceName);
-                    w.WriteEndElement();
+                    if (header)
+                    {
+                        w.WriteStartElement("w", "tblHeader", W.NamespaceName);
+                        w.WriteEndElement();
+                    }
+                    if (rowHeight > 0)
+                    {
+                        w.WriteStartElement("w", "trHeight", W.NamespaceName);
+                        w.WriteAttributeString("w", "val", W.NamespaceName,
+                            Math.Max(1, rowHeight).ToString(CultureInfo.InvariantCulture));
+                        w.WriteAttributeString("w", "hRule", W.NamespaceName, "atLeast");
+                        w.WriteEndElement();
+                    }
                     w.WriteEndElement();
                 }
                 for (int c = 0; c < columns; )
@@ -3549,12 +3563,19 @@ namespace WordPadClone.Formats
                 bool repeatHeader = false;
                 int rowIndex = 0;
                 int columns = 0;
+                List<int> rowHeights = new List<int>();
                 foreach (XElement row in table.Descendants(W + "tr"))
                 {
                     if (row.Ancestors(W + "tbl").FirstOrDefault() != table) continue;
                     XElement rowProps = row.Element(W + "trPr");
                     if (rowIndex == 0 && rowProps != null && rowProps.Element(W + "tblHeader") != null)
                         repeatHeader = true;
+                    XElement trHeight = rowProps != null ? rowProps.Element(W + "trHeight") : null;
+                    int parsedHeight = 0;
+                    if (trHeight != null)
+                        int.TryParse((string)trHeight.Attribute(W + "val"), NumberStyles.Integer,
+                            CultureInfo.InvariantCulture, out parsedHeight);
+                    rowHeights.Add(Math.Max(0, parsedHeight));
                     List<TableCell> rowCells = new List<TableCell>();
                     int column = 0;
                     foreach (XElement tc in row.Elements(W + "tc"))
@@ -3667,6 +3688,7 @@ namespace WordPadClone.Formats
                 ApplyKnownTableStyle(p, grid);
                 p.TableCells = grid;
                 p.RepeatTableHeader = repeatHeader;
+                p.TableRowHeightsTwips = rowHeights.Count > 0 ? rowHeights.ToArray() : null;
                 p.SyncTableRows();
                 int width = 0;
                 XElement tblW = table.Element(W + "tblPr") != null
