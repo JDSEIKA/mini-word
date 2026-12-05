@@ -77,7 +77,7 @@ namespace WordPadClone.Controls
                 {
                     bool active = _hoverColumn >= 0 && c <= _hoverColumn && r <= _hoverRow;
                     Rectangle cell = new Rectangle(left + c * (size + 1), top + r * (size + 1), size, size);
-                    using (Brush fill = new SolidBrush(active ? OfficeTheme.Accent : Color.FromArgb(235, 235, 235)))
+                    using (Brush fill = new SolidBrush(active ? OfficeTheme.Accent : Color.FromArgb(94, 99, 107)))
                         e.Graphics.FillRectangle(fill, cell);
                     using (Pen border = new Pen(OfficeTheme.Border))
                         e.Graphics.DrawRectangle(border, cell);

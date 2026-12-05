@@ -1,6 +1,6 @@
 # Mini Word
 
-![Interfaz clara de Mini Word](<docs/captura-ui-0.0.36.png>)
+![Interfaz gris de Mini Word](<docs/captura-ui-0.0.37.png>)
 
 ![Windows regression](https://github.com/JDSEIKA/mini-word/actions/workflows/regression.yml/badge.svg)
 
@@ -8,24 +8,24 @@ Procesador de textos de escritorio para Windows con un **motor tipográfico prop
 
 El ejecutable es un único `MiniWord.exe` de unos **502 KB** y solo depende de .NET Framework 4.0 o posterior.
 
-Versión: **0.0.36 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
+Versión: **0.0.37 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
 
 ## Ejecutable incluido en el repositorio
 
 El ejecutable compilado también está versionado en la raíz del repositorio:
 
 - [MiniWord.exe](https://github.com/JDSEIKA/mini-word/blob/main/MiniWord.exe) — 502 KB
-- SHA-256: A176A257065635E10E92C275A401FE70E1A1DEC4FD3533162E07AB9527F6A693
+- SHA-256: 9C40C739F27CA2881137DC043F57C272142F3AF506B91E2B722BD06D7C61B2EA
 
 No es un archivo generado por una GitHub Action: está incluido para que pueda descargarse directamente desde el código fuente. La release contiene además el paquete beta y el instalador portátil.
 
 ## Probar y reportar errores
 
-La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.36-beta).
+La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.37-beta).
 
-- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord.exe)
-- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord-Beta.zip)
-- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.36-beta/MiniWord-Installer.zip)
+- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.37-beta/MiniWord.exe)
+- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.37-beta/MiniWord-Beta.zip)
+- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.37-beta/MiniWord-Installer.zip)
 
 Para reportar un fallo usa el [formulario de error](https://github.com/JDSEIKA/mini-word/issues/new?template=bug_report.yml). Incluye un DOCX mínimo sin datos privados, la versión de Windows y los pasos exactos. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -43,7 +43,7 @@ Los documentos `.doc` se abren en modo de importación. Al guardar, Mini Word av
 
 ## Funciones
 
-- **Cinta clara tipo Office** con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y **Ayuda**; galería de estilos, Pegar dividido, cuadrícula para insertar tablas, iconos vectoriales y botones grandes.
+- **Cinta gris tipo Office** con pestañas Archivo, Inicio, Insertar, Tablas, Diseño, Disposición, Referencias, Revisar, Vista y **Ayuda**; galería de estilos, Pegar dividido, cuadrícula para insertar tablas, iconos vectoriales y botones grandes.
 - **Ayuda**: Autoguardado, Ayuda, **Atajos de teclado**, actualizaciones y Acerca de, con iconos propios en una pestaña dedicada.
 - **Motor tipográfico nativo**: cada párrafo se divide en líneas medidas con GDI+, las líneas fluyen a páginas y el cursor, la selección y el clic se resuelven contra esas cajas de línea. No se rasterizan páginas ni se usa RichEdit para el documento.
 - **Fuentes del sistema**: el selector de fuente carga todas las familias instaladas en Windows, no una lista fija.

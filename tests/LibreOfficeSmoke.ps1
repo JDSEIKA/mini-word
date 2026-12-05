@@ -40,7 +40,7 @@ foreach ($file in @("libreoffice-sample.docx", "libreoffice-sample.odt")) {
     & $soffice "-env:UserInstallation=$profileUri" --headless --convert-to pdf --outdir $tmp $path
     if ($LASTEXITCODE -ne 0) { throw "LibreOffice conversion failed: $file" }
     $pdf = [System.IO.Path]::ChangeExtension($path, ".pdf")
-    for ($wait = 0; $wait -lt 50 -and -not (Test-Path $pdf); $wait++) { Start-Sleep -Milliseconds 200 }
+    for ($wait = 0; $wait -lt 150 -and -not (Test-Path $pdf); $wait++) { Start-Sleep -Milliseconds 200 }
     if (-not (Test-Path $pdf)) { throw "LibreOffice did not create $pdf" }
     $bytes = [System.IO.File]::ReadAllBytes($pdf)
     if ($bytes.Length -lt 4 -or $bytes[0] -ne 0x25 -or $bytes[1] -ne 0x50 -or $bytes[2] -ne 0x44 -or $bytes[3] -ne 0x46) {

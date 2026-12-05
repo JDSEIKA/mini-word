@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Drawing.Printing;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Mutex = System.Threading.Mutex;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -138,6 +139,26 @@ namespace WordPadClone
                 FocusEditor();
             };
             FormClosing += NativeFormClosing;
+        }
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string subAppName, string subIdList);
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int enabled = 1;
+                if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
+                    DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
+            }
+            catch
+            {
+            }
         }
 
         private Control BuildRibbon()
@@ -538,6 +559,11 @@ namespace WordPadClone
             combo.FlatStyle = FlatStyle.Flat;
             combo.DrawMode = DrawMode.OwnerDrawFixed;
             combo.ItemHeight = 20;
+            combo.HandleCreated += delegate
+            {
+                try { SetWindowTheme(combo.Handle, "DarkMode_Explorer", null); }
+                catch { }
+            };
             combo.DrawItem += delegate(object sender, DrawItemEventArgs e)
             {
                 e.DrawBackground();
