@@ -6,7 +6,7 @@ Procesador de textos de escritorio para Windows con un **motor tipográfico prop
 
 El ejecutable es un único `MiniWord.exe` de unos **487 KB** y solo depende de .NET Framework 4.0 o posterior.
 
-Versión: **0.0.32 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
+Versión: **0.0.33 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
 
 ## Ejecutable incluido en el repositorio
 
@@ -19,11 +19,11 @@ No es un archivo generado por una GitHub Action: está incluido para que pueda d
 
 ## Probar y reportar errores
 
-La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.32-beta).
+La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.33-beta).
 
-- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.32-beta/MiniWord.exe)
-- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.32-beta/MiniWord-Beta.zip)
-- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.32-beta/MiniWord-Installer.zip)
+- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.33-beta/MiniWord.exe)
+- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.33-beta/MiniWord-Beta.zip)
+- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.33-beta/MiniWord-Installer.zip)
 
 Para reportar un fallo usa el [formulario de error](https://github.com/JDSEIKA/mini-word/issues/new?template=bug_report.yml). Incluye un DOCX mínimo sin datos privados, la versión de Windows y los pasos exactos. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -99,6 +99,7 @@ Los documentos `.doc` se abren en modo de importación. Al guardar, Mini Word av
 - Atajos de teclado: [`docs/ATAJOS_TECLADO.md`](docs/ATAJOS_TECLADO.md).
 - Firma del ejecutable: [`docs/SIGNING.md`](docs/SIGNING.md).
 - Actualizaciones: [`docs/UPDATE.md`](docs/UPDATE.md).
+- Validación externa: [`docs/VALIDACION_EXTERNA.md`](docs/VALIDACION_EXTERNA.md).
 - Integración continua: [`docs/CI.md`](docs/CI.md).
 - Versiones y notas: [`docs/RELEASES.md`](docs/RELEASES.md).
 - Re-auditoría 0.0.9: [`docs/REAUDITORIA_0.0.9.md`](docs/REAUDITORIA_0.0.9.md).

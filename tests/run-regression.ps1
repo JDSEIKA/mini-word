@@ -174,6 +174,9 @@ try {
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "security smoke failed" }
 
+    & (Join-Path $PSScriptRoot "LibreOfficeSmoke.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "LibreOffice smoke failed" }
+
     Write-Output "REGRESSION=PASS"
 }
 finally {
