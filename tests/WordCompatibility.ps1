@@ -18,6 +18,11 @@ $samples = @(
     (Join-Path $root "test-assets\corpus\poi-field-codes.docx"),
     (Join-Path $root "test-assets\corpus\python-docx-images.docx"),
     (Join-Path $root "test-assets\corpus\poi-fancy-foot.docx"),
+    (Join-Path $root "test-assets\corpus\poi-embedded.docx"),
+    (Join-Path $root "test-assets\corpus\poi-complex-numbering.docx"),
+    (Join-Path $root "test-assets\corpus\python-docx-test.docx"),
+    (Join-Path $root "test-assets\corpus\poi-first-page-header.docx"),
+    (Join-Path $root "test-assets\corpus\poi-fld-simple.docx"),
     $generatedDoc
 )
 foreach ($sample in $samples) { Unblock-File $sample -ErrorAction SilentlyContinue }
