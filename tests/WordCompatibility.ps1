@@ -3,6 +3,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "tmp-word"
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out | Out-Null
+$roundtripDir = Join-Path $out "roundtrip"
+New-Item -ItemType Directory -Force $roundtripDir | Out-Null
 
 $app = Join-Path $root "dist\MiniWord.exe"
 $generated = Join-Path $out "sdk"
@@ -43,8 +45,9 @@ $fail = 0
 $totalPages = 0
 foreach ($sample in $samples) {
     $pdf = Join-Path $out ([System.IO.Path]::GetFileNameWithoutExtension($sample) + ".pdf")
-    $job = Start-Job -ArgumentList $sample,$pdf -ScriptBlock {
-        param($path, $target)
+    $roundtrip = Join-Path $roundtripDir ([System.IO.Path]::GetFileNameWithoutExtension($sample) + ".docx")
+    $job = Start-Job -ArgumentList $sample,$pdf,$roundtrip -ScriptBlock {
+        param($path, $target, $rt)
         try {
             $word = New-Object -ComObject Word.Application
             $word.Visible = $false
@@ -52,6 +55,7 @@ foreach ($sample in $samples) {
             $word.AutomationSecurity = 3
             $document = $word.Documents.Open($path, $false, $true, $false)
             $pages = [int]$document.ComputeStatistics(2)
+            $document.SaveAs2($rt, 16)
             $document.ExportAsFixedFormat($target, 17)
             $document.Close($false)
             $word.Quit()

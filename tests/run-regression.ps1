@@ -313,6 +313,18 @@ try {
     & (Join-Path $PSScriptRoot "WordCompatibility.ps1")
     if ($LASTEXITCODE -ne 0) { throw "Word compatibility failed" }
 
+    $wordReadTest = Join-Path $PSScriptRoot "WordRoundtripSmoke.cs"
+    $wordReadExe = Join-Path $tmp "WordRoundtripSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$wordReadExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $wordReadTest
+    if ($LASTEXITCODE -ne 0) { throw "word roundtrip smoke compile failed" }
+    Push-Location $root
+    try { & $wordReadExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "word roundtrip smoke failed" }
+
     & (Join-Path $PSScriptRoot "LibreOfficeSmoke.ps1")
     if ($LASTEXITCODE -ne 0) { throw "LibreOffice smoke failed" }
 
