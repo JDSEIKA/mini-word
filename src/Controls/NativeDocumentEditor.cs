@@ -1182,6 +1182,7 @@ namespace WordPadClone.Controls
 					AddParagraph(i, paragraph, ref page, ref num, page.Width, page.BodyLeft, page.BodyTop - page.Top, page.Width - page.BodyRight, page.Height - (page.BodyBottom - page.Top), page.ColumnWidth);
 					num += (float)paragraph.SpaceAfterTwips * (1f / 15f) * _zoom;
 				}
+				BalanceColumns();
 				float num3 = ((_pages.Count == 0) ? 18f : (_pages[_pages.Count - 1].Top + _pages[_pages.Count - 1].Height + 18f));
 				int num4 = (int)Math.Ceiling(num2 + 36f);
 				int num5 = (int)Math.Ceiling(num3);
@@ -1256,6 +1257,73 @@ namespace WordPadClone.Controls
 			}
 			return changed;
 		}
+		private void BalanceColumns()
+		{
+			for (int p = 0; p < _pages.Count; p++)
+			{
+				LayoutPage page = _pages[p];
+				if (page.ColumnCount < 2 || page.Lines.Count < 2 || page.Tables.Count > 0
+					|| page.Floatings.Count > 0) continue;
+				float spacing = (float)page.Section.ColumnSpacingTwips * (1f / 15f) * _zoom;
+				float columnWidth = page.ColumnWidth;
+				if (columnWidth <= 1f) continue;
+				float[] heights = new float[page.ColumnCount];
+				int[] columns = new int[page.Lines.Count];
+				for (int i = 0; i < page.Lines.Count; i++)
+				{
+					LayoutLine line = page.Lines[i];
+					int column = ColumnAt(page, line.X, spacing);
+					columns[i] = column;
+					float bottom = line.Y + line.Height - page.BodyTop;
+					if (bottom > heights[column]) heights[column] = bottom;
+				}
+				float used = 0f;
+				for (int i = 0; i < heights.Length; i++) used += heights[i];
+				float available = page.BodyBottom - page.BodyTop;
+				if (used <= 1f || used / page.ColumnCount > available - 2f) continue;
+				float target = used / page.ColumnCount;
+				if (heights[heights.Length - 1] >= target * 0.92f) continue;
+				float y = page.BodyTop;
+				int targetColumn = 0;
+				for (int i = 0; i < page.Lines.Count; i++)
+				{
+					LayoutLine line = page.Lines[i];
+					if (targetColumn + 1 < page.ColumnCount
+						&& y + line.Height > page.BodyTop + target
+						&& y > page.BodyTop + 1f)
+					{
+						targetColumn++;
+						y = page.BodyTop;
+					}
+					int oldColumn = columns[i];
+					float oldLeft = page.FullBodyLeft + oldColumn * (columnWidth + spacing);
+					float newLeft = page.FullBodyLeft + targetColumn * (columnWidth + spacing);
+					float dx = newLeft - oldLeft;
+					float dy = y - line.Y;
+					if (Math.Abs(dx) > 0.01f || Math.Abs(dy) > 0.01f)
+					{
+						line.X += dx;
+						line.BulletX += dx;
+						line.Y = y;
+						for (int s = 0; s < line.Segments.Count; s++)
+						{
+							line.Segments[s].X += dx;
+							line.Segments[s].Y += dy;
+						}
+					}
+					y += line.Height + 2f;
+				}
+			}
+		}
+
+		private int ColumnAt(LayoutPage page, float x, float spacing)
+		{
+			float width = page.ColumnWidth;
+			if (width <= 1f) return 0;
+			int column = (int)Math.Floor((x - page.FullBodyLeft) / (width + spacing) + 0.01f);
+			return Math.Max(0, Math.Min(page.ColumnCount - 1, column));
+		}
+
 		private LayoutPage NewPage(int index, DocumentSection section)
 		{
 			float num = (float)section.PageWidthTwips * (1f / 15f) * _zoom;

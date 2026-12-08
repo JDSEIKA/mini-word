@@ -1,6 +1,6 @@
 # Fases 1-3 de compatibilidad Word
 
-Versión: 0.0.41 Beta  
+Versión: 0.0.42 Beta  
 Fecha: 2026-12-07
 
 ## Fase 1. Campos, TOC, marcadores y controles
@@ -68,4 +68,4 @@ LIBREOFFICE_SMOKE=PASS
 REGRESSION=PASS
 ```
 
-La auditoría de código se documenta en `AUDITORIA_CODIGO_0.0.41.md`.
+La auditoría de código se documenta en `AUDITORIA_CODIGO_0.0.42.md`.

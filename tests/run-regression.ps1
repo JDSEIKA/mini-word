@@ -206,6 +206,17 @@ try {
     try { & $noteExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "note layout smoke failed" }
+    $columnTest = Join-Path $PSScriptRoot "ColumnBalanceSmoke.cs"
+    $columnExe = Join-Path $tmp "ColumnBalanceSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$columnExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $columnTest
+    if ($LASTEXITCODE -ne 0) { throw "column balance smoke compile failed" }
+    Push-Location $root
+    try { & $columnExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "column balance smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

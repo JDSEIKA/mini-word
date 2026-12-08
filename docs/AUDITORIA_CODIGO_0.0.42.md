@@ -1,6 +1,6 @@
-# Auditoría de código 0.0.41
+# Auditoría de código 0.0.42
 
-Fecha: 2026-12-07  
+Fecha: 2026-12-08  
 Alcance: 53 archivos `.cs` de `src/`, pruebas de regresión y empaquetado.
 
 ## Resultado ejecutivo

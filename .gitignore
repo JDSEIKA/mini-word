@@ -9,3 +9,20 @@ test-docs/
 *.user
 *.suo
 *.pdb
+
+# Build and local scratch
+dist/
+tmp-gh/
+tmp-*/
+/.dsh-office-*/
+/*.png
+/*.webp
+
+# User documents kept locally but outside source control
+/123.docx
+/Documento*.docx*
+/Prueba de Acciones*.docx*
+/tarea de ingles.docx*
+/TESIS*.pdf
+
+tests/bin/
