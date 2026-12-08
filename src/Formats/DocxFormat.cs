@@ -1126,16 +1126,8 @@ namespace WordPadClone.Formats
             }
             w.WriteStartElement("w", "p", W.NamespaceName);
             if (p.TocFieldStart) WriteTocFieldStart(w);
-            if (p.PageBreakBefore)
-            {
-                w.WriteStartElement("w", "r", W.NamespaceName);
-                w.WriteStartElement("w", "br", W.NamespaceName);
-                w.WriteAttributeString("w", "type", W.NamespaceName, "page");
-                w.WriteEndElement();
-                w.WriteEndElement();
-            }
 
-            bool hasPPr = p.Alignment != ParagraphAlignment.Left
+            bool hasPPr = p.PageBreakBefore || p.Alignment != ParagraphAlignment.Left
                 || p.LeftIndentTwips != 0 || p.RightIndentTwips != 0 || p.FirstLineIndentTwips != 0
                 || p.SpaceBeforeTwips != 0 || p.SpaceAfterTwips != 0 || p.LineSpacing != 0
                 || (p.TabStopsTwips != null && p.TabStopsTwips.Length > 0)
@@ -1152,6 +1144,7 @@ namespace WordPadClone.Formats
                     w.WriteAttributeString("w", "val", W.NamespaceName, DocumentStyles.StyleId(p.StyleName));
                     w.WriteEndElement();
                 }
+                if (p.PageBreakBefore) WriteEmpty(w, "pageBreakBefore");
                 if (p.Bullet || p.Numbered)
                 {
                     w.WriteStartElement("w", "numPr", W.NamespaceName);
@@ -1174,7 +1167,8 @@ namespace WordPadClone.Formats
                     {
                         w.WriteStartElement("w", "tab", W.NamespaceName);
                         w.WriteAttributeString("w", "val", W.NamespaceName, "left");
-                        w.WriteAttributeString("w", "pos", W.NamespaceName, p.TabStopsTwips[i].ToString(CultureInfo.InvariantCulture));
+                        int tabPos = Math.Max(-31680, Math.Min(31680, p.TabStopsTwips[i]));
+                        w.WriteAttributeString("w", "pos", W.NamespaceName, tabPos.ToString(CultureInfo.InvariantCulture));
                         w.WriteEndElement();
                     }
                     w.WriteEndElement();
@@ -1614,20 +1608,11 @@ namespace WordPadClone.Formats
             }
             if (f.Bold) WriteEmpty(w, "b");
             if (f.Italic) WriteEmpty(w, "i");
-            if (f.Underline) WriteEmpty(w, "u");
             if (f.Strikeout) WriteEmpty(w, "strike");
             if (f.ForeColor.HasValue)
             {
                 w.WriteStartElement("w", "color", W.NamespaceName);
                 w.WriteAttributeString("w", "val", W.NamespaceName, ColorHex(f.ForeColor.Value));
-                w.WriteEndElement();
-            }
-            if (f.BackColor.HasValue)
-            {
-                w.WriteStartElement("w", "shd", W.NamespaceName);
-                w.WriteAttributeString("w", "val", W.NamespaceName, "clear");
-                w.WriteAttributeString("w", "color", W.NamespaceName, "auto");
-                w.WriteAttributeString("w", "fill", W.NamespaceName, ColorHex(f.BackColor.Value));
                 w.WriteEndElement();
             }
             w.WriteStartElement("w", "sz", W.NamespaceName);
@@ -1636,6 +1621,15 @@ namespace WordPadClone.Formats
             w.WriteStartElement("w", "szCs", W.NamespaceName);
             w.WriteAttributeString("w", "val", W.NamespaceName, f.SizeHalfPoints.ToString(CultureInfo.InvariantCulture));
             w.WriteEndElement();
+            if (f.Underline) WriteEmpty(w, "u");
+            if (f.BackColor.HasValue)
+            {
+                w.WriteStartElement("w", "shd", W.NamespaceName);
+                w.WriteAttributeString("w", "val", W.NamespaceName, "clear");
+                w.WriteAttributeString("w", "color", W.NamespaceName, "auto");
+                w.WriteAttributeString("w", "fill", W.NamespaceName, ColorHex(f.BackColor.Value));
+                w.WriteEndElement();
+            }
             if (f.Script > 0)
             {
                 w.WriteStartElement("w", "vertAlign", W.NamespaceName);
