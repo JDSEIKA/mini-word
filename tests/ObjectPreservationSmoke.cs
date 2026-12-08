@@ -41,6 +41,26 @@ internal static class P
         string savedXml = Encoding.UTF8.GetString(saved["word/document.xml"]);
         if (savedXml.IndexOf("oMath", StringComparison.Ordinal) < 0)
             throw new Exception("oMath lost on save");
+
+        string chartPath = Path.Combine("test-assets", "objects", "word-chart.docx");
+        if (File.Exists(chartPath))
+        {
+            DocumentModel chart = DocxFormat.Read(chartPath);
+            string chartOut = Path.Combine("tmp-regression", "chart-out.docx");
+            DocumentFormats.SaveDocx(chartOut, chart);
+            Dictionary<string, byte[]> chartZip = ZipArchiveLite.Read(chartOut);
+            bool chartPart = false;
+            bool chartData = false;
+            foreach (string key in chartZip.Keys)
+            {
+                if (key.IndexOf("charts/chart1.xml", StringComparison.OrdinalIgnoreCase) >= 0) chartPart = true;
+                if (key.IndexOf("embeddings/", StringComparison.OrdinalIgnoreCase) >= 0) chartData = true;
+            }
+            if (!chartPart || !chartData) throw new Exception("chart parts lost");
+            string chartXml = Encoding.UTF8.GetString(chartZip["word/document.xml"]);
+            if (chartXml.IndexOf("chart", StringComparison.OrdinalIgnoreCase) < 0)
+                throw new Exception("chart reference lost");
+        }
         Console.WriteLine("OBJECT_SMOKE=PASS");
     }
 }

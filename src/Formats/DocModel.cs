@@ -20,6 +20,7 @@ namespace WordPadClone.Formats
     /// </summary>
     public sealed class PreservedRelationship
     {
+        public string Id = string.Empty;
         public string Type = string.Empty;
         public string Target = string.Empty;
         public string TargetMode = string.Empty;

@@ -246,6 +246,7 @@ namespace WordPadClone.Formats
                 {
                     PreservedRelationship original = source.PreservedRelationships[i];
                     PreservedRelationship item = new PreservedRelationship();
+                    item.Id = original.Id;
                     item.Type = original.Type;
                     item.Target = original.Target;
                     item.TargetMode = original.TargetMode;

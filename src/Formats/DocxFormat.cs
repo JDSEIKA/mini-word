@@ -523,7 +523,9 @@ namespace WordPadClone.Formats
                         {
                             PreservedRelationship preserved = doc.PreservedRelationships[i];
                             string mode = string.IsNullOrEmpty(preserved.TargetMode) ? null : preserved.TargetMode;
-                            WriteRel(w, "rIdPreserved" + (i + 1), preserved.Type, preserved.Target, mode);
+                            string relId = string.IsNullOrEmpty(preserved.Id)
+                                ? "rIdPreserved" + (i + 1) : preserved.Id;
+                            WriteRel(w, relId, preserved.Type, preserved.Target, mode);
                         }
                     }
                     for (int i = 0; i < images.Count; i++)
@@ -2444,6 +2446,7 @@ namespace WordPadClone.Formats
                 bool keep = path.StartsWith("word/theme/", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWith("word/glossary/", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWith("word/charts/", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWith("word/embeddings/", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWith("word/diagrams/", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWith("customXml/", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(path, "word/fontTable.xml", StringComparison.OrdinalIgnoreCase);
@@ -2580,6 +2583,7 @@ namespace WordPadClone.Formats
                     }
                     if (!external && !model.PreservedParts.ContainsKey(normalized)) continue;
                     PreservedRelationship entry = new PreservedRelationship();
+                    entry.Id = (string)item.Attribute("Id") ?? string.Empty;
                     entry.Type = type;
                     entry.Target = target;
                     entry.TargetMode = mode ?? string.Empty;

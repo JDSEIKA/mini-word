@@ -1,6 +1,6 @@
 # Estado de compatibilidad y visualización
 
-Fecha de la última auditoría funcional: **2026-12-05, 0.0.57 Beta**.
+Fecha de la última auditoría funcional: **2026-12-05, 0.0.58 Beta**.
 
 > **Estado 0.0.21:** ya existen campos PAGE/NUMPAGES, índice, control de cambios, comparación, estilos con nombre, respuestas de comentarios y tramos en celdas. La lista de pendientes de este documento es histórica y debe leerse con esa actualización.
 
