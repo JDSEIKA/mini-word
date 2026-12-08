@@ -208,6 +208,7 @@ namespace WordPadClone.Formats
             copy.Author = source.Author;
             copy.TrackChanges = source.TrackChanges;
             copy.ShowRevisions = source.ShowRevisions;
+            copy.PreservedNumberingXml = source.PreservedNumberingXml;
             copy.HeaderText = source.HeaderText;
             copy.FooterText = source.FooterText;
             copy.HeaderDistanceTwips = source.HeaderDistanceTwips;
@@ -274,6 +275,7 @@ namespace WordPadClone.Formats
                 p.HasUnmodeledField = sp.HasUnmodeledField;
                 p.TocFieldStart = sp.TocFieldStart;
                 p.TocFieldEnd = sp.TocFieldEnd;
+                p.IsRawBlock = sp.IsRawBlock;
                 for (int bm = 0; bm < sp.BookmarkMarks.Count; bm++)
                 {
                     BookmarkMark sourceMark = sp.BookmarkMarks[bm];
@@ -301,6 +303,10 @@ namespace WordPadClone.Formats
                 p.BulletLevel = sp.BulletLevel;
                 p.Numbered = sp.Numbered;
                 p.NumberLevel = sp.NumberLevel;
+                p.NumberId = sp.NumberId;
+                p.NumberStart = sp.NumberStart;
+                p.NumberFormat = sp.NumberFormat;
+                p.NumberText = sp.NumberText;
                 p.PageBreakBefore = sp.PageBreakBefore;
                 p.SectionIndex = sp.SectionIndex;
                 p.OutlineLevel = sp.OutlineLevel;
@@ -311,7 +317,11 @@ namespace WordPadClone.Formats
                 p.TabStopsTwips = (int[])sp.TabStopsTwips.Clone();
                 p.TableRows = sp.TableRows;
                 p.TableWidthTwips = sp.TableWidthTwips;
+                p.TableRowHeightsTwips = sp.TableRowHeightsTwips == null
+                    ? null : (int[])sp.TableRowHeightsTwips.Clone();
                 p.TableStyleName = sp.TableStyleName;
+                p.PreservedTableXml = sp.PreservedTableXml;
+                p.PreservedTableKey = sp.PreservedTableKey;
                 p.TableShading = sp.TableShading;
                 p.TableBorderColor = sp.TableBorderColor;
                 p.TableBorderSize = sp.TableBorderSize;

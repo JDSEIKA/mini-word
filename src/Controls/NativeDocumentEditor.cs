@@ -9,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using System.Windows.Forms;
 using WordPadClone.Dialogs;
 using WordPadClone.Formats;
@@ -772,6 +773,119 @@ namespace WordPadClone.Controls
 				else if (p.TocTargetParagraph > at) p.TocTargetParagraph--;
 			}
 		}
+		private void AdjustBookmarksForInsert(int paragraphIndex, int offset, int length)
+		{
+			if (length <= 0 || _document == null || paragraphIndex < 0
+				|| paragraphIndex >= _document.Paragraphs.Count) return;
+			Paragraph p = _document.Paragraphs[paragraphIndex];
+			for (int i = 0; i < p.BookmarkMarks.Count; i++)
+				if (p.BookmarkMarks[i].Offset >= offset) p.BookmarkMarks[i].Offset += length;
+			for (int i = 0; i < _document.Bookmarks.Count; i++)
+			{
+				DocumentBookmark b = _document.Bookmarks[i];
+				if (b.StartParagraph == paragraphIndex && b.StartOffset >= offset) b.StartOffset += length;
+				if (b.EndParagraph == paragraphIndex && b.EndOffset >= offset) b.EndOffset += length;
+			}
+		}
+
+		private void AdjustBookmarksForDelete(int paragraphIndex, Paragraph p, int start, int length)
+		{
+			if (length <= 0 || p == null || _document == null) return;
+			int end = start + length;
+			for (int i = 0; i < p.BookmarkMarks.Count; i++)
+			{
+				BookmarkMark mark = p.BookmarkMarks[i];
+				if (mark.Offset >= end) mark.Offset -= length;
+				else if (mark.Offset > start) mark.Offset = start;
+			}
+			for (int i = 0; i < _document.Bookmarks.Count; i++)
+			{
+				DocumentBookmark b = _document.Bookmarks[i];
+				if (b.StartParagraph == paragraphIndex)
+				{
+					if (b.StartOffset >= end) b.StartOffset -= length;
+					else if (b.StartOffset > start) b.StartOffset = start;
+				}
+				if (b.EndParagraph == paragraphIndex)
+				{
+					if (b.EndOffset >= end) b.EndOffset -= length;
+					else if (b.EndOffset > start) b.EndOffset = start;
+				}
+			}
+		}
+
+		private void SplitBookmarks(int paragraphIndex, int offset, Paragraph first, Paragraph second)
+		{
+			if (first == null || second == null) return;
+			for (int i = first.BookmarkMarks.Count - 1; i >= 0; i--)
+			{
+				BookmarkMark mark = first.BookmarkMarks[i];
+				if (mark.Offset < offset) continue;
+				first.BookmarkMarks.RemoveAt(i);
+				mark.Offset -= offset;
+				second.BookmarkMarks.Add(mark);
+			}
+			for (int i = second.BookmarkMarks.Count - 1; i >= 0; i--)
+				if (second.BookmarkMarks[i].Offset < 0) second.BookmarkMarks.RemoveAt(i);
+			for (int i = 0; i < _document.Bookmarks.Count; i++)
+			{
+				DocumentBookmark b = _document.Bookmarks[i];
+				if (b.StartParagraph == paragraphIndex && b.StartOffset >= offset)
+				{
+					b.StartParagraph = paragraphIndex + 1;
+					b.StartOffset -= offset;
+				}
+				if (b.EndParagraph == paragraphIndex && b.EndOffset >= offset)
+				{
+					b.EndParagraph = paragraphIndex + 1;
+					b.EndOffset -= offset;
+				}
+			}
+		}
+
+		public List<int> ContentControlParagraphs()
+		{
+			List<int> result = new List<int>();
+			if (_document == null) return result;
+			for (int i = 0; i < _document.Paragraphs.Count; i++)
+				if (_document.Paragraphs[i].IsRawBlock && !string.IsNullOrEmpty(_document.Paragraphs[i].PreservedXml))
+					result.Add(i);
+			return result;
+		}
+
+		public string GetContentControlText(int paragraphIndex)
+		{
+			if (_document == null || paragraphIndex < 0 || paragraphIndex >= _document.Paragraphs.Count)
+				return string.Empty;
+			return _document.Paragraphs[paragraphIndex].PreservedText ?? string.Empty;
+		}
+
+		public bool SetContentControlText(int paragraphIndex, string text)
+		{
+			if (_document == null || paragraphIndex < 0 || paragraphIndex >= _document.Paragraphs.Count)
+				return false;
+			Paragraph p = _document.Paragraphs[paragraphIndex];
+			if (!p.IsRawBlock || string.IsNullOrEmpty(p.PreservedXml)) return false;
+			try
+			{
+				XDocument xml = XDocument.Parse(p.PreservedXml);
+				List<XElement> textNodes = new List<XElement>();
+				foreach (XElement node in xml.Descendants())
+					if (node.Name.LocalName == "t") textNodes.Add(node);
+				if (textNodes.Count == 0) return false;
+				textNodes[0].Value = text ?? string.Empty;
+				for (int i = 1; i < textNodes.Count; i++) textNodes[i].Value = string.Empty;
+				p.PreservedXml = xml.ToString(SaveOptions.DisableFormatting);
+				p.PreservedText = text ?? string.Empty;
+				p.Inlines.Clear();
+				p.Inlines.Add(new TextInline(p.PreservedText, _typingFormat.Clone()));
+				InvalidateLayout(true);
+				OnTextChanged();
+				return true;
+			}
+			catch { return false; }
+		}
+
 		public bool InsertBookmark(string name)
 		{
 			if (_document == null || string.IsNullOrEmpty(name) || _caret.P < 0
@@ -1246,7 +1360,7 @@ namespace WordPadClone.Controls
 					string value;
 					if (run.Field == FieldKind.NumPages) value = pageCount.ToString(CultureInfo.InvariantCulture);
 					else if (run.Field == FieldKind.Page) value = fieldPage.ToString(CultureInfo.InvariantCulture);
-					else value = FieldText.Display(run.Field, _document, fieldPage, pageCount);
+					else value = FieldText.Display(run, _document, fieldPage, pageCount);
 					if (!string.Equals(run.Text, value, StringComparison.Ordinal))
 					{
 						run.Text = value;
@@ -4858,6 +4972,7 @@ namespace WordPadClone.Controls
 				DocumentRevisions.MarkRange(p, start, start + length);
 				return;
 			}
+			AdjustBookmarksForDelete(_document.Paragraphs.IndexOf(p), p, start, length);
 			int num = 0;
 			List<Inline> list = new List<Inline>();
 			for (int i = 0; i < p.Inlines.Count; i++)
@@ -4983,6 +5098,7 @@ namespace WordPadClone.Controls
 		}
 		private void InsertRawFormatted(int paragraphIndex, int offset, string text, RunFormat sourceFormat)
 		{
+			AdjustBookmarksForInsert(paragraphIndex, offset, text == null ? 0 : text.Length);
 			RunFormat format = sourceFormat == null ? _typingFormat.Clone() : sourceFormat.Clone();
 			Paragraph paragraph = _document.Paragraphs[paragraphIndex];
 			int num = 0;
@@ -5056,6 +5172,8 @@ namespace WordPadClone.Controls
 			paragraph.Inlines.Clear();
 			paragraph.Inlines.AddRange(list);
 			Paragraph paragraph2 = CloneParagraph(paragraph);
+			paragraph2.BookmarkMarks.Clear();
+			SplitBookmarks(paragraphIndex, offset, paragraph, paragraph2);
 			paragraph2.Inlines.Clear();
 			paragraph2.FloatingObjects.Clear();
 			paragraph2.Inlines.AddRange(list2);

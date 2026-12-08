@@ -35,6 +35,19 @@ namespace WordPadClone.Formats
         // Writing
         // ------------------------------------------------------------------
 
+        private static bool _preserveNumbering;
+
+        private static bool AllNumberedHaveIds(DocumentModel doc)
+        {
+            if (doc == null) return false;
+            for (int i = 0; i < doc.Paragraphs.Count; i++)
+            {
+                Paragraph p = doc.Paragraphs[i];
+                if ((p.Bullet || p.Numbered) && p.NumberId <= 0) return false;
+            }
+            return true;
+        }
+
         public static void Write(string path, DocumentModel doc)
         {
             List<ZipEntryData> entries = new List<ZipEntryData>();
@@ -47,6 +60,7 @@ namespace WordPadClone.Formats
                 if (doc.Paragraphs[i].Numbered) hasNumbered = true;
             }
             bool hasLists = hasBullets || hasNumbered;
+            _preserveNumbering = doc.PreservedNumberingXml != null && hasLists && AllNumberedHaveIds(doc);
 
             Dictionary<string, int> imageIds = new Dictionary<string, int>(StringComparer.Ordinal);
             for (int i = 0; i < doc.Paragraphs.Count; i++)
@@ -163,7 +177,8 @@ namespace WordPadClone.Formats
             entries.Add(new ZipEntryData("word/styles.xml", BuildStylesXml(), true));
             entries.Add(new ZipEntryData("word/settings.xml", BuildSettingsXml(doc), true));
             if (hasLists)
-                entries.Add(new ZipEntryData("word/numbering.xml", BuildNumberingXml(), true));
+                entries.Add(new ZipEntryData("word/numbering.xml",
+                    _preserveNumbering ? doc.PreservedNumberingXml : BuildNumberingXml(), true));
             for (int i = 0; i < headers.Count; i++)
             {
                 entries.Add(new ZipEntryData("word/" + headers[i].FileName,
@@ -1145,7 +1160,10 @@ namespace WordPadClone.Formats
                         Math.Max(0, Math.Min(8, p.Numbered ? p.NumberLevel : p.BulletLevel)).ToString(CultureInfo.InvariantCulture));
                     w.WriteEndElement();
                     w.WriteStartElement("w", "numId", W.NamespaceName);
-                    w.WriteAttributeString("w", "val", W.NamespaceName, p.Numbered ? "2" : "1");
+                    w.WriteAttributeString("w", "val", W.NamespaceName,
+                        _preserveNumbering && p.NumberId > 0
+                            ? p.NumberId.ToString(CultureInfo.InvariantCulture)
+                            : (p.Numbered ? "2" : "1"));
                     w.WriteEndElement();
                     w.WriteEndElement();
                 }
@@ -1349,12 +1367,27 @@ namespace WordPadClone.Formats
             w.WriteEndElement();
         }
 
+        private static string SectionKey(DocumentSection s)
+        {
+            if (s == null) return string.Empty;
+            return s.PageWidthTwips + "|" + s.PageHeightTwips + "|" + s.MarginLeftTwips + "|"
+                + s.MarginRightTwips + "|" + s.MarginTopTwips + "|" + s.MarginBottomTwips + "|"
+                + s.HeaderDistanceTwips + "|" + s.FooterDistanceTwips + "|" + s.ColumnCount + "|"
+                + s.ColumnSpacingTwips + "|" + (s.ColumnsSeparator ? 1 : 0) + "|" + (int)s.BreakType
+                + "|" + (s.TitlePage ? 1 : 0) + "|" + (s.DifferentOddEven ? 1 : 0);
+        }
+
         private static string TableKey(Paragraph p)
         {
             if (p == null) return string.Empty;
             StringBuilder key = new StringBuilder();
             key.Append(p.TableWidthTwips).Append('|').Append(p.TableStyleName).Append('|')
-                .Append(p.TableBorderSize).Append('|').Append(p.RepeatTableHeader ? 1 : 0);
+                .Append(p.TableBorderSize).Append('|').Append(p.RepeatTableHeader ? 1 : 0)
+                .Append('|').Append(p.TableBorderColor.HasValue ? p.TableBorderColor.Value.ToArgb() : 0)
+                .Append('|').Append(p.TableShading.HasValue ? p.TableShading.Value.ToArgb() : 0);
+            if (p.TableRowHeightsTwips != null)
+                for (int i = 0; i < p.TableRowHeightsTwips.Length; i++)
+                    key.Append('h').Append(i).Append('=').Append(p.TableRowHeightsTwips[i]);
             if (p.TableRows != null)
             {
                 for (int r = 0; r < p.TableRows.Length; r++)
@@ -1374,12 +1407,35 @@ namespace WordPadClone.Formats
                     {
                         TableCell cell = p.TableCells[r][c];
                         if (cell == null) continue;
-                        key.Append('^').Append(cell.ColSpan).Append(',').Append(cell.RowSpan)
-                            .Append(',').Append(cell.Covered ? 1 : 0).Append(',').Append(cell.LinkUrl);
+                        key.Append('^').Append(cell.Text).Append(',').Append(cell.ColSpan).Append(',')
+                            .Append(cell.RowSpan).Append(',').Append(cell.Covered ? 1 : 0).Append(',')
+                            .Append(cell.Bold ? 1 : 0).Append(',').Append(cell.Italic ? 1 : 0).Append(',')
+                            .Append(cell.Shading.HasValue ? cell.Shading.Value.ToArgb() : 0).Append(',')
+                            .Append(cell.BorderColor.HasValue ? cell.BorderColor.Value.ToArgb() : 0).Append(',')
+                            .Append(cell.BorderSize).Append(',').Append((int)cell.Alignment).Append(',')
+                            .Append(cell.MarginLeftTwips).Append(',').Append(cell.MarginRightTwips).Append(',')
+                            .Append(cell.MarginTopTwips).Append(',').Append(cell.MarginBottomTwips).Append(',')
+                            .Append(cell.LinkUrl).Append('~').Append(RunKey(cell.Format));
+                        for (int k = 0; k < cell.Runs.Count; k++)
+                        {
+                            TableCellRun run = cell.Runs[k];
+                            if (run == null) continue;
+                            key.Append('r').Append(run.Text).Append('~').Append(RunKey(run.Format))
+                                .Append('~').Append(run.LinkUrl);
+                        }
                     }
                 }
             }
             return key.ToString();
+        }
+
+        private static string RunKey(RunFormat f)
+        {
+            if (f == null) return string.Empty;
+            return (f.FontFamily ?? string.Empty) + "," + f.SizeHalfPoints + "," + (f.Bold ? 1 : 0)
+                + "," + (f.Italic ? 1 : 0) + "," + (f.Underline ? 1 : 0) + "," + (f.Strikeout ? 1 : 0)
+                + "," + (f.ForeColor.HasValue ? f.ForeColor.Value.ToArgb() : 0)
+                + "," + (f.BackColor.HasValue ? f.BackColor.Value.ToArgb() : 0) + "," + f.Script;
         }
 
         private static void WriteHeaderFooterReference(XmlWriter w, string element,
@@ -1396,6 +1452,14 @@ namespace WordPadClone.Formats
             List<HeaderFooterPart> headers, List<HeaderFooterPart> footers)
         {
             if (section == null) return;
+            if (!string.IsNullOrEmpty(section.PreservedSectPrXml)
+                && string.Equals(SectionKey(section), section.PreservedSectPrKey ?? string.Empty, StringComparison.Ordinal)
+                && section.PreservedSectPrXml.IndexOf("headerReference", StringComparison.OrdinalIgnoreCase) < 0
+                && section.PreservedSectPrXml.IndexOf("footerReference", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                w.WriteRaw(section.PreservedSectPrXml);
+                return;
+            }
             w.WriteStartElement("w", "sectPr", W.NamespaceName);
             WriteHeaderFooterReference(w, "headerReference", FindHeaderFooter(headers, section, "default"));
             WriteHeaderFooterReference(w, "headerReference", FindHeaderFooter(headers, section, "first"));
@@ -2295,6 +2359,8 @@ namespace WordPadClone.Formats
 
             Reader reader = new Reader(zip, rels, styles, numbering);
             DocumentModel model = reader.ReadDocument(document);
+            if (numbering != null && zip.ContainsKey("word/numbering.xml"))
+                model.PreservedNumberingXml = zip["word/numbering.xml"];
             DetectUnsupported(document, model);
             DetectSecurityRisks(zip, model);
             ReadCoreProperties(zip, model);
@@ -2604,9 +2670,9 @@ namespace WordPadClone.Formats
             private readonly Dictionary<string, string> _defaultParagraphStyle = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<int, DocumentNote> _notesById = new Dictionary<int, DocumentNote>();
             private readonly Dictionary<int, DocumentComment> _commentsById = new Dictionary<int, DocumentComment>();
-            private static string _themeMajorFont;
-            private static string _themeMinorFont;
-            private static readonly Dictionary<string, string> _themeColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            private string _themeMajorFont;
+            private string _themeMinorFont;
+            private readonly Dictionary<string, string> _themeColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             public Reader(Dictionary<string, byte[]> zip, Dictionary<string, string> rels, XDocument styles, XDocument numbering)
             {
@@ -2658,7 +2724,7 @@ namespace WordPadClone.Formats
                 catch { }
             }
 
-            private static string ThemeFont(string theme)
+            private string ThemeFont(string theme)
             {
                 if (string.IsNullOrEmpty(theme)) return null;
                 string lower = theme.ToLowerInvariant();
@@ -3968,41 +4034,8 @@ namespace WordPadClone.Formats
                 if (tblW != null) width = ReadIntAttr(tblW, "w");
                 p.TableWidthTwips = width > 0 ? width : 0;
                 p.PreservedTableXml = table.ToString(SaveOptions.DisableFormatting);
-                p.PreservedTableKey = TableModelKey(p);
+                p.PreservedTableKey = TableKey(p);
                 model.Paragraphs.Add(p);
-            }
-
-            private static string TableModelKey(Paragraph p)
-            {
-                if (p == null) return string.Empty;
-                StringBuilder key = new StringBuilder();
-                key.Append(p.TableWidthTwips).Append('|').Append(p.TableStyleName).Append('|')
-                    .Append(p.TableBorderSize).Append('|').Append(p.RepeatTableHeader ? 1 : 0);
-                if (p.TableRows != null)
-                {
-                    for (int r = 0; r < p.TableRows.Length; r++)
-                    {
-                        key.Append('#').Append(r);
-                        if (p.TableRows[r] == null) continue;
-                        for (int c = 0; c < p.TableRows[r].Length; c++)
-                            key.Append('|').Append(p.TableRows[r][c] ?? string.Empty);
-                    }
-                }
-                if (p.TableCells != null)
-                {
-                    for (int r = 0; r < p.TableCells.Length; r++)
-                    {
-                        if (p.TableCells[r] == null) continue;
-                        for (int c = 0; c < p.TableCells[r].Length; c++)
-                        {
-                            TableCell cell = p.TableCells[r][c];
-                            if (cell == null) continue;
-                            key.Append('^').Append(cell.ColSpan).Append(',').Append(cell.RowSpan)
-                                .Append(',').Append(cell.Covered ? 1 : 0).Append(',').Append(cell.LinkUrl);
-                        }
-                    }
-                }
-                return key.ToString();
             }
 
             private static Color? ReadColor(string value)
@@ -4178,6 +4211,8 @@ namespace WordPadClone.Formats
                 ReadHeaderFooterFormat(sectPr, "footerReference", "first", false, section);
                 ReadHeaderFooterFormat(sectPr, "headerReference", "even", true, section);
                 ReadHeaderFooterFormat(sectPr, "footerReference", "even", false, section);
+                section.PreservedSectPrXml = sectPr.ToString(SaveOptions.DisableFormatting);
+                section.PreservedSectPrKey = SectionKey(section);
             }
 
             private static bool HasHeaderFooterReference(XElement sectPr, string referenceName, string type)
@@ -4510,7 +4545,7 @@ namespace WordPadClone.Formats
                 }
             }
 
-            private static void ApplyRunProperties(RunFormat f, XElement rPr)
+            private void ApplyRunProperties(RunFormat f, XElement rPr)
             {
                 if (rPr == null) return;
                 XElement fonts = rPr.Element(W + "rFonts");

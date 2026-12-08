@@ -228,6 +228,17 @@ try {
     try { & $packageExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "package audit failed" }
+    $bookmarkEditTest = Join-Path $PSScriptRoot "BookmarkEditSmoke.cs"
+    $bookmarkEditExe = Join-Path $tmp "BookmarkEditSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$bookmarkEditExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $bookmarkEditTest
+    if ($LASTEXITCODE -ne 0) { throw "bookmark edit smoke compile failed" }
+    Push-Location $root
+    try { & $bookmarkEditExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "bookmark edit smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

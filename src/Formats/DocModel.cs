@@ -43,7 +43,13 @@ namespace WordPadClone.Formats
         Author = 6,
         FileName = 7,
         PageRef = 8,
-        Custom = 9
+        Custom = 9,
+        Ref = 10,
+        StyleRef = 11,
+        Seq = 12,
+        Toc = 13,
+        If = 14,
+        MergeField = 15
     }
 
     public enum RevisionKind
@@ -100,6 +106,7 @@ namespace WordPadClone.Formats
         // customXml, glossary, ...).  They are copied unchanged when saving so
         // a round-trip does not silently discard the original package data.
         public Dictionary<string, byte[]> PreservedParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        public byte[] PreservedNumberingXml;
         public List<PreservedRelationship> PreservedRelationships = new List<PreservedRelationship>();
         public List<PreservedContentType> PreservedContentTypes = new List<PreservedContentType>();
         public int HeaderDistanceTwips = 720;
@@ -228,6 +235,8 @@ namespace WordPadClone.Formats
         public List<ImageInline> EvenPageFooterImages = new List<ImageInline>();
         public bool TitlePage;
         public bool DifferentOddEven;
+        public string PreservedSectPrXml;
+        public string PreservedSectPrKey;
 
         public static DocumentSection FromDocument(DocumentModel doc, int start)
         {

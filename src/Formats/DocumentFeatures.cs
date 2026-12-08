@@ -108,6 +108,12 @@ namespace WordPadClone.Formats
         {
             string upper = (instruction ?? string.Empty).Trim().ToUpperInvariant();
             if (upper.StartsWith("PAGEREF")) return FieldKind.PageRef;
+            if (upper.StartsWith("REF")) return FieldKind.Ref;
+            if (upper.StartsWith("STYLEREF")) return FieldKind.StyleRef;
+            if (upper.StartsWith("SEQ")) return FieldKind.Seq;
+            if (upper.StartsWith("TOC")) return FieldKind.Toc;
+            if (upper.StartsWith("IF")) return FieldKind.If;
+            if (upper.StartsWith("MERGEFIELD")) return FieldKind.MergeField;
             if (upper.StartsWith("PAGE")) return FieldKind.Page;
             if (upper.StartsWith("NUMPAGES") || upper.StartsWith("SECTIONPAGES")) return FieldKind.NumPages;
             if (upper.StartsWith("DATE") || upper.StartsWith("CREATEDATE")
@@ -132,6 +138,12 @@ namespace WordPadClone.Formats
                 case FieldKind.Author: return " AUTHOR ";
                 case FieldKind.FileName: return " FILENAME ";
                 case FieldKind.PageRef: return " PAGEREF " + (custom ?? string.Empty) + " \\h ";
+                case FieldKind.Ref: return " REF " + (custom ?? string.Empty) + " \\h ";
+                case FieldKind.StyleRef: return " STYLEREF " + (custom ?? string.Empty);
+                case FieldKind.Seq: return " SEQ " + (custom ?? string.Empty);
+                case FieldKind.Toc: return " TOC \\o \"1-3\" \\h \\z \\u ";
+                case FieldKind.If: return custom ?? string.Empty;
+                case FieldKind.MergeField: return " MERGEFIELD " + (custom ?? string.Empty);
                 default: return custom ?? string.Empty;
             }
         }
@@ -149,6 +161,72 @@ namespace WordPadClone.Formats
                 case FieldKind.FileName: return string.Empty;
                 default: return string.Empty;
             }
+        }
+
+        public static string Display(TextInline field, DocumentModel doc, int page, int pageCount)
+        {
+            if (field == null) return string.Empty;
+            if (field.Field == FieldKind.Ref && doc != null)
+            {
+                for (int i = 0; i < doc.Bookmarks.Count; i++)
+                    if (string.Equals(doc.Bookmarks[i].Name, field.FieldBookmark, StringComparison.OrdinalIgnoreCase))
+                        return BookmarkText(doc, doc.Bookmarks[i]);
+            }
+            if (field.Field == FieldKind.StyleRef && doc != null)
+            {
+                for (int i = 0; i < doc.Paragraphs.Count; i++)
+                {
+                    Paragraph p = doc.Paragraphs[i];
+                    if (!string.Equals(p.StyleName, field.FieldBookmark, StringComparison.OrdinalIgnoreCase)) continue;
+                    StringBuilder text = new StringBuilder();
+                    for (int j = 0; j < p.Inlines.Count; j++)
+                    {
+                        TextInline run = p.Inlines[j] as TextInline;
+                        if (run != null) text.Append(run.Text);
+                    }
+                    if (text.Length > 0) return text.ToString();
+                }
+            }
+            return Display(field.Field, doc, page, pageCount);
+        }
+
+        public static string Argument(string instruction)
+        {
+            string value = (instruction ?? string.Empty).Trim();
+            int space = value.IndexOf(' ');
+            if (space < 0) return string.Empty;
+            value = value.Substring(space + 1).Trim();
+            int end = value.IndexOf(' ');
+            if (end < 0) return value.Trim('"');
+            return value.Substring(0, end).Trim('"');
+        }
+
+        private static string BookmarkText(DocumentModel doc, DocumentBookmark bookmark)
+        {
+            if (bookmark == null || bookmark.StartParagraph < 0
+                || bookmark.StartParagraph >= doc.Paragraphs.Count) return string.Empty;
+            StringBuilder text = new StringBuilder();
+            int endParagraph = Math.Min(doc.Paragraphs.Count - 1, bookmark.EndParagraph);
+            for (int i = bookmark.StartParagraph; i <= endParagraph; i++)
+            {
+                string value = ParagraphText(doc.Paragraphs[i]);
+                int start = i == bookmark.StartParagraph ? Math.Max(0, bookmark.StartOffset) : 0;
+                int end = i == endParagraph ? Math.Min(value.Length, bookmark.EndOffset) : value.Length;
+                if (end < start) end = start;
+                text.Append(value.Substring(start, end - start));
+            }
+            return text.ToString();
+        }
+
+        private static string ParagraphText(Paragraph p)
+        {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < p.Inlines.Count; i++)
+            {
+                TextInline run = p.Inlines[i] as TextInline;
+                if (run != null) text.Append(run.Text);
+            }
+            return text.ToString();
         }
 
         public static TextInline Create(FieldKind kind, DocumentModel doc, int page, int pageCount)
@@ -581,6 +659,10 @@ namespace WordPadClone.Formats
             p.BulletLevel = source.BulletLevel;
             p.Numbered = source.Numbered;
             p.NumberLevel = source.NumberLevel;
+            p.NumberId = source.NumberId;
+            p.NumberStart = source.NumberStart;
+            p.NumberFormat = source.NumberFormat;
+            p.NumberText = source.NumberText;
             p.PageBreakBefore = source.PageBreakBefore;
             p.SectionIndex = source.SectionIndex;
             p.StyleName = source.StyleName;
@@ -589,6 +671,7 @@ namespace WordPadClone.Formats
             p.HasUnmodeledField = source.HasUnmodeledField;
             p.TocFieldStart = source.TocFieldStart;
             p.TocFieldEnd = source.TocFieldEnd;
+            p.IsRawBlock = source.IsRawBlock;
             for (int bm = 0; bm < source.BookmarkMarks.Count; bm++)
             {
                 BookmarkMark sourceMark = source.BookmarkMarks[bm];
