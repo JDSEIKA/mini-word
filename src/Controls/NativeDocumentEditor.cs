@@ -843,6 +843,33 @@ namespace WordPadClone.Controls
 			}
 		}
 
+		public List<string> MergeFieldNames()
+		{
+			List<string> result = new List<string>();
+			if (_document == null) return result;
+			for (int p = 0; p < _document.Paragraphs.Count; p++)
+				for (int i = 0; i < _document.Paragraphs[p].Inlines.Count; i++)
+				{
+					TextInline run = _document.Paragraphs[p].Inlines[i] as TextInline;
+					if (run == null || run.Field != FieldKind.MergeField) continue;
+					string name = string.IsNullOrEmpty(run.FieldBookmark) ? "Campo" : run.FieldBookmark;
+					if (!result.Contains(name)) result.Add(name);
+				}
+			return result;
+		}
+
+		public void ApplyMergeData(Dictionary<string, string> values)
+		{
+			if (_document == null) return;
+			_document.MergeData.Clear();
+			if (values != null)
+				foreach (KeyValuePair<string, string> pair in values)
+					_document.MergeData[pair.Key] = pair.Value ?? string.Empty;
+			RefreshFieldValues();
+			InvalidateLayout(true);
+			OnTextChanged();
+		}
+
 		public List<int> ContentControlParagraphs()
 		{
 			List<int> result = new List<int>();
@@ -1371,7 +1398,7 @@ namespace WordPadClone.Controls
 						value = next.ToString(CultureInfo.InvariantCulture);
 					}
 					else if (run.Field == FieldKind.If) value = FieldText.EvaluateIf(run.FieldInstruction);
-					else if (run.Field == FieldKind.MergeField) value = run.Text;
+					else if (run.Field == FieldKind.MergeField) value = FieldText.Display(run, _document, fieldPage, pageCount);
 					else value = FieldText.Display(run, _document, fieldPage, pageCount);
 					if (!string.Equals(run.Text, value, StringComparison.Ordinal))
 					{

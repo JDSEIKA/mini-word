@@ -209,6 +209,8 @@ namespace WordPadClone.Formats
             copy.TrackChanges = source.TrackChanges;
             copy.ShowRevisions = source.ShowRevisions;
             copy.PreservedNumberingXml = source.PreservedNumberingXml;
+            foreach (KeyValuePair<string, string> pair in source.MergeData)
+                copy.MergeData[pair.Key] = pair.Value;
             copy.HeaderText = source.HeaderText;
             copy.FooterText = source.FooterText;
             copy.HeaderDistanceTwips = source.HeaderDistanceTwips;

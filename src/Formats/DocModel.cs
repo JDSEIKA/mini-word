@@ -107,6 +107,7 @@ namespace WordPadClone.Formats
         // a round-trip does not silently discard the original package data.
         public Dictionary<string, byte[]> PreservedParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         public byte[] PreservedNumberingXml;
+        public readonly Dictionary<string, string> MergeData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public List<PreservedRelationship> PreservedRelationships = new List<PreservedRelationship>();
         public List<PreservedContentType> PreservedContentTypes = new List<PreservedContentType>();
         public int HeaderDistanceTwips = 720;
