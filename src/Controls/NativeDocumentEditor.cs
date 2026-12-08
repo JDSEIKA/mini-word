@@ -8389,7 +8389,7 @@ namespace WordPadClone.Controls
 				_cellEditor.Paste();
 				return;
 			}
-			if (_clipboardIsShape && _clipboardFloating != null && HasShapeClipboard())
+			if (_clipboardIsShape && _clipboardFloating != null)
 			{
 				PushUndo();
 				EnsureLayout();
