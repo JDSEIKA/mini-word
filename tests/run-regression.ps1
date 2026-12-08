@@ -173,6 +173,39 @@ try {
     try { & $uiComponentsExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "UI components smoke failed" }
+    $bookmarkTest = Join-Path $PSScriptRoot "BookmarkFieldSmoke.cs"
+    $bookmarkExe = Join-Path $tmp "BookmarkFieldSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$bookmarkExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $bookmarkTest
+    if ($LASTEXITCODE -ne 0) { throw "bookmark field smoke compile failed" }
+    Push-Location $root
+    try { & $bookmarkExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "bookmark field smoke failed" }
+    $themeTest = Join-Path $PSScriptRoot "ThemeNumberingSmoke.cs"
+    $themeExe = Join-Path $tmp "ThemeNumberingSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$themeExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $themeTest
+    if ($LASTEXITCODE -ne 0) { throw "theme numbering smoke compile failed" }
+    Push-Location $root
+    try { & $themeExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "theme numbering smoke failed" }
+    $noteTest = Join-Path $PSScriptRoot "NoteLayoutSmoke.cs"
+    $noteExe = Join-Path $tmp "NoteLayoutSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$noteExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $noteTest
+    if ($LASTEXITCODE -ne 0) { throw "note layout smoke compile failed" }
+    Push-Location $root
+    try { & $noteExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "note layout smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

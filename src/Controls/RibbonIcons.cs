@@ -419,7 +419,11 @@ namespace WordPadClone.Controls
                     case "wordcount":
                         g.DrawString("Aa", new Font("Segoe UI", 10f, FontStyle.Bold), accent, 2, 8);
                         break;
-                    case "keyboard":
+                    case "bookmark":
+                        g.DrawRectangle(pen, 8, 4, 16, 24);
+                        g.FillPolygon(fill, new Point[] { new Point(10, 20), new Point(16, 25), new Point(22, 20), new Point(22, 27), new Point(10, 27) });
+                        g.DrawPolygon(dark, new Point[] { new Point(10, 20), new Point(16, 25), new Point(22, 20) });
+                        break;                    case "keyboard":
                         g.DrawRectangle(pen, 4, 8, 24, 16);
                         for (int row = 0; row < 3; row++)
                             for (int col = 0; col < 6; col++)

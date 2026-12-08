@@ -41,6 +41,10 @@ namespace WordPadClone.Controls
 
 			public float BodyBottom;
 
+			public float NoteHeight;
+
+			public readonly List<int> NoteIds = new List<int>();
+
 			public float FullBodyLeft;
 
 			public float FullBodyRight;
@@ -768,6 +772,77 @@ namespace WordPadClone.Controls
 				else if (p.TocTargetParagraph > at) p.TocTargetParagraph--;
 			}
 		}
+		public bool InsertBookmark(string name)
+		{
+			if (_document == null || string.IsNullOrEmpty(name) || _caret.P < 0
+				|| _caret.P >= _document.Paragraphs.Count) return false;
+			name = name.Trim();
+			for (int i = 0; i < _document.Bookmarks.Count; i++)
+				if (string.Equals(_document.Bookmarks[i].Name, name, StringComparison.OrdinalIgnoreCase)) return false;
+			int id = 1;
+			for (int p = 0; p < _document.Paragraphs.Count; p++)
+				for (int m = 0; m < _document.Paragraphs[p].BookmarkMarks.Count; m++)
+					id = Math.Max(id, _document.Paragraphs[p].BookmarkMarks[m].Id + 1);
+			Paragraph paragraph = _document.Paragraphs[_caret.P];
+			paragraph.BookmarkMarks.Add(new BookmarkMark { Name = name, Id = id, Offset = _caret.Offset, Start = true });
+			paragraph.BookmarkMarks.Add(new BookmarkMark { Name = name, Id = id, Offset = _caret.Offset, Start = false });
+			DocumentBookmark bookmark = new DocumentBookmark();
+			bookmark.Name = name;
+			bookmark.StartParagraph = _caret.P;
+			bookmark.StartOffset = _caret.Offset;
+			bookmark.EndParagraph = _caret.P;
+			bookmark.EndOffset = _caret.Offset;
+			_document.Bookmarks.Add(bookmark);
+			OnTextChanged();
+			return true;
+		}
+
+		public bool DeleteBookmark(string name)
+		{
+			if (_document == null || string.IsNullOrEmpty(name)) return false;
+			System.Collections.Generic.HashSet<int> ids = new System.Collections.Generic.HashSet<int>();
+			for (int p = 0; p < _document.Paragraphs.Count; p++)
+			{
+				Paragraph paragraph = _document.Paragraphs[p];
+				for (int i = 0; i < paragraph.BookmarkMarks.Count; i++)
+					if (paragraph.BookmarkMarks[i].Start
+						&& string.Equals(paragraph.BookmarkMarks[i].Name, name, StringComparison.OrdinalIgnoreCase))
+						ids.Add(paragraph.BookmarkMarks[i].Id);
+			}
+			bool removed = false;
+			for (int p = 0; p < _document.Paragraphs.Count; p++)
+			{
+				Paragraph paragraph = _document.Paragraphs[p];
+				for (int i = paragraph.BookmarkMarks.Count - 1; i >= 0; i--)
+				{
+					if (!ids.Contains(paragraph.BookmarkMarks[i].Id)) continue;
+					paragraph.BookmarkMarks.RemoveAt(i);
+					removed = true;
+				}
+			}
+			for (int i = _document.Bookmarks.Count - 1; i >= 0; i--)
+			{
+				if (string.Equals(_document.Bookmarks[i].Name, name, StringComparison.OrdinalIgnoreCase))
+				{
+					_document.Bookmarks.RemoveAt(i);
+					removed = true;
+				}
+			}
+			if (removed) OnTextChanged();
+			return removed;
+		}
+
+		public bool GoToBookmark(DocumentBookmark bookmark)
+		{
+			if (_document == null || bookmark == null || bookmark.StartParagraph < 0
+				|| bookmark.StartParagraph >= _document.Paragraphs.Count) return false;
+			_caret = new CaretPos(bookmark.StartParagraph, Math.Max(0, bookmark.StartOffset));
+			_anchor = _caret;
+			InvalidateLayout(true);
+			OnSelectionChanged();
+			return true;
+		}
+
 		public bool InsertTableOfContents(int levels)
 		{
 			if (_document == null) return false;
@@ -1071,8 +1146,18 @@ namespace WordPadClone.Controls
 					DocumentSection documentSection = ((paragraph.SectionIndex >= 0 && paragraph.SectionIndex < _document.Sections.Count) ? _document.Sections[paragraph.SectionIndex] : _document.SectionForParagraph(i));
 					if (!object.ReferenceEquals(documentSection, page.Section))
 					{
-						page = NewPage(_pages.Count, documentSection);
-						num = page.BodyTop;
+						if (documentSection.BreakType == SectionBreakType.Continuous && page.Lines.Count > 0)
+						{
+							page.Section = documentSection;
+							page.ColumnCount = Math.Max(1, documentSection.ColumnCount);
+							page.ColumnIndex = 0;
+							SetColumnBounds(page, documentSection, 0);
+						}
+						else
+						{
+							page = NewPage(_pages.Count, documentSection);
+							num = page.BodyTop;
+						}
 					}
 					if (page.Width > num2)
 					{
@@ -1358,9 +1443,69 @@ namespace WordPadClone.Controls
 			}
 			if (firstLine && p.Numbered)
 			{
-				lineBuilder.Number = GetListNumber(paragraphIndex) + ".";
+				lineBuilder.Number = FormatListNumber(p, GetListNumber(paragraphIndex));
 			}
 			return lineBuilder;
+		}
+
+		private static string FormatListNumber(Paragraph p, int number)
+		{
+			string format = (p.NumberFormat ?? string.Empty).ToLowerInvariant();
+			string value;
+			switch (format)
+			{
+				case "lowerletter":
+					value = Letters(number).ToLowerInvariant();
+					break;
+				case "upperletter":
+					value = Letters(number);
+					break;
+				case "lowerroman":
+					value = Roman(number).ToLowerInvariant();
+					break;
+				case "upperroman":
+					value = Roman(number);
+					break;
+				case "decimalzero":
+					value = number < 10 ? "0" + number.ToString(CultureInfo.InvariantCulture)
+						: number.ToString(CultureInfo.InvariantCulture);
+					break;
+				default:
+					value = number.ToString(CultureInfo.InvariantCulture);
+					break;
+			}
+			string text = p.NumberText;
+			if (!string.IsNullOrEmpty(text) && text.IndexOf("%1", StringComparison.Ordinal) >= 0)
+				return text.Replace("%1", value);
+			return value + ".";
+		}
+
+		private static string Letters(int number)
+		{
+			if (number <= 0) return "0";
+			string result = string.Empty;
+			while (number > 0)
+			{
+				number--;
+				result = (char)('A' + number % 26) + result;
+				number /= 26;
+			}
+			return result;
+		}
+
+		private static string Roman(int number)
+		{
+			if (number <= 0 || number > 3999) return number.ToString(CultureInfo.InvariantCulture);
+			int[] values = new int[] { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
+			string[] symbols = new string[] { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
+			System.Text.StringBuilder result = new System.Text.StringBuilder();
+			for (int i = 0; i < values.Length; i++)
+				while (number >= values[i])
+				{
+					result.Append(symbols[i]);
+					number -= values[i];
+				}
+			return result.ToString();
 		}
 
 		private int GetListNumber(int paragraphIndex)
@@ -1378,8 +1523,39 @@ namespace WordPadClone.Controls
 			return num;
 		}
 
+		private float EstimateNoteHeight(Paragraph p, LayoutPage page)
+		{
+			if (p == null) return 0f;
+			int count = 0;
+			for (int i = 0; i < p.Inlines.Count; i++)
+			{
+				NoteInline note = p.Inlines[i] as NoteInline;
+				if (note != null && note.Note != null && !note.Note.Endnote
+					&& (page == null || !page.NoteIds.Contains(note.Note.Id))) count++;
+			}
+			if (count == 0) return 0f;
+			return (float)count * (GetDefaultLineHeight() * 0.72f + 2f) + 8f;
+		}
+
+		private void ReserveNotes(LayoutPage page, Paragraph p, float height)
+		{
+			if (page == null || p == null || height <= 0f) return;
+			for (int i = 0; i < p.Inlines.Count; i++)
+			{
+				NoteInline note = p.Inlines[i] as NoteInline;
+				if (note == null || note.Note == null || note.Note.Endnote || page.NoteIds.Contains(note.Note.Id)) continue;
+				page.NoteIds.Add(note.Note.Id);
+			}
+			page.NoteHeight += height;
+		}
+
 		private void AddParagraph(int paragraphIndex, Paragraph p, ref LayoutPage page, ref float y, float pageW, float bodyLeft, float top, float right, float bottom, float contentW)
 		{
+			float noteHeight = EstimateNoteHeight(p, page);
+			if (noteHeight > 0f && y + noteHeight + GetDefaultLineHeight() > page.BodyBottom
+				&& y > page.BodyTop + 1f)
+				AdvanceFlow(ref page, ref y);
+			ReserveNotes(page, p, noteHeight);
 			List<Token> list = Tokenize(p);
 			float available;
 			if (p.Inlines.Count == 0)
@@ -1566,7 +1742,7 @@ namespace WordPadClone.Controls
 		private LineBuilder StartLine(ref LayoutPage page, ref float y, float x, bool bullet, float bulletX)
 		{
 			float defaultLineHeight = GetDefaultLineHeight();
-			if (y + defaultLineHeight > page.BodyBottom)
+			if (y + defaultLineHeight > page.BodyBottom - page.NoteHeight)
 			{
 				float bodyLeft = page.BodyLeft;
 				AdvanceFlow(ref page, ref y);
@@ -1586,7 +1762,7 @@ namespace WordPadClone.Controls
 
 		private void EnsureLineSpace(ref LayoutPage page, ref float y, float height, float pageW, float bodyLeft, float top, float right, float bottom)
 		{
-			if (y + height > page.BodyBottom)
+			if (y + height > page.BodyBottom - page.NoteHeight)
 			{
 				AdvanceFlow(ref page, ref y);
 			}

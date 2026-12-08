@@ -217,6 +217,16 @@ namespace WordPadClone.Formats
             for (int i = 0; i < source.Footnotes.Count; i++) copy.Footnotes.Add(source.Footnotes[i].Clone());
             for (int i = 0; i < source.Endnotes.Count; i++) copy.Endnotes.Add(source.Endnotes[i].Clone());
             for (int i = 0; i < source.Comments.Count; i++) copy.Comments.Add(source.Comments[i].Clone());
+            for (int i = 0; i < source.Bookmarks.Count; i++)
+            {
+                DocumentBookmark b = new DocumentBookmark();
+                b.Name = source.Bookmarks[i].Name;
+                b.StartParagraph = source.Bookmarks[i].StartParagraph;
+                b.StartOffset = source.Bookmarks[i].StartOffset;
+                b.EndParagraph = source.Bookmarks[i].EndParagraph;
+                b.EndOffset = source.Bookmarks[i].EndOffset;
+                copy.Bookmarks.Add(b);
+            }
             for (int i = 0; i < source.UnsupportedFeatures.Count; i++)
                 copy.UnsupportedFeatures.Add(source.UnsupportedFeatures[i]);
             for (int i = 0; i < source.SecurityWarnings.Count; i++)
@@ -261,6 +271,20 @@ namespace WordPadClone.Formats
                 p.StyleName = sp.StyleName;
                 p.RepeatTableHeader = sp.RepeatTableHeader;
                 p.HasModeledField = sp.HasModeledField;
+                p.HasUnmodeledField = sp.HasUnmodeledField;
+                p.TocFieldStart = sp.TocFieldStart;
+                p.TocFieldEnd = sp.TocFieldEnd;
+                for (int bm = 0; bm < sp.BookmarkMarks.Count; bm++)
+                {
+                    BookmarkMark sourceMark = sp.BookmarkMarks[bm];
+                    p.BookmarkMarks.Add(new BookmarkMark
+                    {
+                        Name = sourceMark.Name,
+                        Id = sourceMark.Id,
+                        Offset = sourceMark.Offset,
+                        Start = sourceMark.Start
+                    });
+                }
                 p.IsTocEntry = sp.IsTocEntry;
                 p.IsTocTitle = sp.IsTocTitle;
                 p.TocLevel = sp.TocLevel;

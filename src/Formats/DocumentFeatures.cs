@@ -328,6 +328,7 @@ namespace WordPadClone.Formats
             int maxLevel = Math.Max(1, Math.Min(6, levels));
             Paragraph title = new Paragraph();
             title.IsTocTitle = true;
+            title.TocFieldStart = true;
             title.SpaceAfterTwips = 120;
             RunFormat titleFormat = new RunFormat("Calibri", 28);
             titleFormat.Bold = true;
@@ -355,6 +356,8 @@ namespace WordPadClone.Formats
                     ? entry.TocPage.ToString(CultureInfo.InvariantCulture) : string.Empty, format));
                 result.Add(entry);
             }
+            if (result.Count > 1)
+                result[result.Count - 1].TocFieldEnd = true;
             return result;
         }
 
@@ -582,6 +585,21 @@ namespace WordPadClone.Formats
             p.SectionIndex = source.SectionIndex;
             p.StyleName = source.StyleName;
             p.RepeatTableHeader = source.RepeatTableHeader;
+            p.HasModeledField = source.HasModeledField;
+            p.HasUnmodeledField = source.HasUnmodeledField;
+            p.TocFieldStart = source.TocFieldStart;
+            p.TocFieldEnd = source.TocFieldEnd;
+            for (int bm = 0; bm < source.BookmarkMarks.Count; bm++)
+            {
+                BookmarkMark sourceMark = source.BookmarkMarks[bm];
+                p.BookmarkMarks.Add(new BookmarkMark
+                {
+                    Name = sourceMark.Name,
+                    Id = sourceMark.Id,
+                    Offset = sourceMark.Offset,
+                    Start = sourceMark.Start
+                });
+            }
             p.OutlineLevel = source.OutlineLevel;
             p.NoSpaceBetweenSameStyle = source.NoSpaceBetweenSameStyle;
             p.KeepLinesTogether = source.KeepLinesTogether;

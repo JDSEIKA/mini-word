@@ -1091,6 +1091,11 @@ namespace WordPadClone.Formats
             DocumentSection closeSection, List<HeaderFooterPart> headers, List<HeaderFooterPart> footers,
             List<EmbeddedPart> embedded, List<HyperlinkPart> hyperlinks)
         {
+            if (p.IsRawBlock && p.PreservedXml != null)
+            {
+                w.WriteRaw(p.PreservedXml);
+                return;
+            }
             if (closeSection == null && p.PreservedXml != null
                 && string.Equals(ModelParagraphText(p), p.PreservedText, StringComparison.Ordinal)
                 && string.Equals(ParagraphFormatKey(p), p.PreservedFormatKey, StringComparison.Ordinal))
@@ -1099,6 +1104,7 @@ namespace WordPadClone.Formats
                 return;
             }
             w.WriteStartElement("w", "p", W.NamespaceName);
+            if (p.TocFieldStart) WriteTocFieldStart(w);
             if (p.PageBreakBefore)
             {
                 w.WriteStartElement("w", "r", W.NamespaceName);
@@ -1210,6 +1216,8 @@ namespace WordPadClone.Formats
                 w.WriteEndElement();
             }
 
+            int bookmarkOffset = 0;
+            WriteBookmarkMarks(w, p, 0);
             for (int i = 0; i < p.Inlines.Count; i++)
             {
                 TextInline text = p.Inlines[i] as TextInline;
@@ -1234,6 +1242,8 @@ namespace WordPadClone.Formats
                     {
                         WriteTextInline(w, text);
                     }
+                    bookmarkOffset += text.Text == null ? 0 : text.Text.Length;
+                    WriteBookmarkMarks(w, p, bookmarkOffset);
                     continue;
                 }
                 NoteInline note = p.Inlines[i] as NoteInline;
@@ -1284,7 +1294,52 @@ namespace WordPadClone.Formats
                 w.WriteStartElement("w", "r", W.NamespaceName);
                 w.WriteEndElement();
             }
+            if (p.TocFieldEnd) WriteTocFieldEnd(w);
 
+            w.WriteEndElement();
+        }
+
+        private static void WriteBookmarkMarks(XmlWriter w, Paragraph p, int offset)
+        {
+            if (p == null || p.BookmarkMarks == null) return;
+            for (int i = 0; i < p.BookmarkMarks.Count; i++)
+            {
+                BookmarkMark mark = p.BookmarkMarks[i];
+                if (mark == null || mark.Offset != offset) continue;
+                w.WriteStartElement("w", mark.Start ? "bookmarkStart" : "bookmarkEnd", W.NamespaceName);
+                w.WriteAttributeString("w", "id", W.NamespaceName, mark.Id.ToString(CultureInfo.InvariantCulture));
+                if (mark.Start)
+                    w.WriteAttributeString("w", "name", W.NamespaceName, mark.Name ?? string.Empty);
+                w.WriteEndElement();
+            }
+        }
+
+        private static void WriteTocFieldStart(XmlWriter w)
+        {
+            w.WriteStartElement("w", "r", W.NamespaceName);
+            w.WriteStartElement("w", "fldChar", W.NamespaceName);
+            w.WriteAttributeString("w", "fldCharType", W.NamespaceName, "begin");
+            w.WriteEndElement();
+            w.WriteEndElement();
+            w.WriteStartElement("w", "r", W.NamespaceName);
+            w.WriteStartElement("w", "instrText", W.NamespaceName);
+            w.WriteAttributeString("xml", "space", null, "preserve");
+            w.WriteString(" TOC \\o \"1-3\" \\h \\z \\u ");
+            w.WriteEndElement();
+            w.WriteEndElement();
+            w.WriteStartElement("w", "r", W.NamespaceName);
+            w.WriteStartElement("w", "fldChar", W.NamespaceName);
+            w.WriteAttributeString("w", "fldCharType", W.NamespaceName, "separate");
+            w.WriteEndElement();
+            w.WriteEndElement();
+        }
+
+        private static void WriteTocFieldEnd(XmlWriter w)
+        {
+            w.WriteStartElement("w", "r", W.NamespaceName);
+            w.WriteStartElement("w", "fldChar", W.NamespaceName);
+            w.WriteAttributeString("w", "fldCharType", W.NamespaceName, "end");
+            w.WriteEndElement();
             w.WriteEndElement();
         }
 
@@ -2510,13 +2565,66 @@ namespace WordPadClone.Formats
             private readonly Dictionary<string, string> _defaultParagraphStyle = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<int, DocumentNote> _notesById = new Dictionary<int, DocumentNote>();
             private readonly Dictionary<int, DocumentComment> _commentsById = new Dictionary<int, DocumentComment>();
+            private static string _themeMajorFont;
+            private static string _themeMinorFont;
+            private static readonly Dictionary<string, string> _themeColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             public Reader(Dictionary<string, byte[]> zip, Dictionary<string, string> rels, XDocument styles, XDocument numbering)
             {
                 _zip = zip;
                 _rels = rels;
+                ReadTheme();
+                if (!string.IsNullOrEmpty(_themeMinorFont)) _defaultRun.FontFamily = _themeMinorFont;
                 if (styles != null) ParseStyles(styles);
                 if (numbering != null) ParseNumbering(numbering);
+            }
+
+            private void ReadTheme()
+            {
+                byte[] data;
+                if (_zip == null || !_zip.TryGetValue("word/theme/theme1.xml", out data)) return;
+                try
+                {
+                    XDocument theme = LoadXml(data);
+                    if (theme.Root == null) return;
+                    XElement scheme = theme.Root.Descendants(A + "fontScheme").FirstOrDefault();
+                    if (scheme != null)
+                    {
+                        XElement major = scheme.Element(A + "majorFont");
+                        XElement minor = scheme.Element(A + "minorFont");
+                        if (major != null)
+                        {
+                            XElement latin = major.Element(A + "latin");
+                            if (latin != null) _themeMajorFont = (string)latin.Attribute("typeface");
+                        }
+                        if (minor != null)
+                        {
+                            XElement latin = minor.Element(A + "latin");
+                            if (latin != null) _themeMinorFont = (string)latin.Attribute("typeface");
+                        }
+                    }
+                    XElement colors = theme.Root.Descendants(A + "clrScheme").FirstOrDefault();
+                    if (colors != null)
+                    {
+                        foreach (XElement item in colors.Elements())
+                        {
+                            XElement srgb = item.Element(A + "srgbClr");
+                            XElement sys = item.Element(A + "sysClr");
+                            string value = srgb != null ? (string)srgb.Attribute("val")
+                                : (sys != null ? (string)sys.Attribute("lastClr") : null);
+                            if (!string.IsNullOrEmpty(value)) _themeColors[item.Name.LocalName] = value;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            private static string ThemeFont(string theme)
+            {
+                if (string.IsNullOrEmpty(theme)) return null;
+                string lower = theme.ToLowerInvariant();
+                if (lower.StartsWith("major")) return _themeMajorFont;
+                return _themeMinorFont;
             }
 
             private sealed class StyleDef
@@ -2533,6 +2641,8 @@ namespace WordPadClone.Formats
                 public string Format = "bullet";
                 public int Left;
                 public int Hanging;
+                public int Start = 1;
+                public string Text = string.Empty;
             }
 
             private void ParseStyles(XDocument doc)
@@ -2595,6 +2705,12 @@ namespace WordPadClone.Formats
                         NumLevel nl = new NumLevel();
                         XElement fmt = lvl.Element(W + "numFmt");
                         if (fmt != null) nl.Format = (string)fmt.Attribute(W + "val") ?? "bullet";
+                        XElement start = lvl.Element(W + "start");
+                        int startValue;
+                        if (start != null && int.TryParse((string)start.Attribute(W + "val"), out startValue))
+                            nl.Start = Math.Max(0, startValue);
+                        XElement levelText = lvl.Element(W + "lvlText");
+                        if (levelText != null) nl.Text = (string)levelText.Attribute(W + "val") ?? string.Empty;
                         XElement pPr = lvl.Element(W + "pPr");
                         if (pPr != null)
                         {
@@ -2718,9 +2834,53 @@ namespace WordPadClone.Formats
                 if (model.Paragraphs.Count == 0)
                     model.Paragraphs.Add(new Paragraph());
 
+                BuildBookmarks(model);
                 XElement lastSect = body.Element(W + "sectPr");
                 BuildSections(model, marks, lastSect);
                 return model;
+            }
+
+            private static void BuildBookmarks(DocumentModel model)
+            {
+                Dictionary<int, DocumentBookmark> open = new Dictionary<int, DocumentBookmark>();
+                for (int pi = 0; pi < model.Paragraphs.Count; pi++)
+                {
+                    Paragraph p = model.Paragraphs[pi];
+                    for (int i = 0; i < p.BookmarkMarks.Count; i++)
+                    {
+                        BookmarkMark mark = p.BookmarkMarks[i];
+                        if (mark.Start)
+                        {
+                            DocumentBookmark bookmark = new DocumentBookmark();
+                            bookmark.Name = mark.Name;
+                            bookmark.StartParagraph = pi;
+                            bookmark.StartOffset = mark.Offset;
+                            bookmark.EndParagraph = pi;
+                            bookmark.EndOffset = mark.Offset;
+                            open[mark.Id] = bookmark;
+                        }
+                        else
+                        {
+                            DocumentBookmark bookmark;
+                            if (!open.TryGetValue(mark.Id, out bookmark)) continue;
+                            bookmark.EndParagraph = pi;
+                            bookmark.EndOffset = mark.Offset;
+                            if (!string.IsNullOrEmpty(bookmark.Name)) model.Bookmarks.Add(bookmark);
+                            open.Remove(mark.Id);
+                        }
+                    }
+                }
+            }
+
+            private static int ParagraphTextLength(Paragraph p)
+            {
+                int length = 0;
+                for (int i = 0; i < p.Inlines.Count; i++)
+                {
+                    TextInline text = p.Inlines[i] as TextInline;
+                    if (text != null) length += text.Text == null ? 0 : text.Text.Length;
+                }
+                return length;
             }
 
             private sealed class SectionMark
@@ -2730,6 +2890,14 @@ namespace WordPadClone.Formats
             }
 
             private const int MaxXmlDepth = 128;
+
+            private static void ValidateDepth(XElement element, int depth)
+            {
+                if (depth > MaxXmlDepth)
+                    throw new InvalidDataException("El DOCX contiene un anidamiento XML excesivo.");
+                foreach (XElement child in element.Elements())
+                    ValidateDepth(child, depth + 1);
+            }
 
             private void ReadBlock(XElement child, DocumentModel model, List<SectionMark> marks, int depth)
             {
@@ -2758,9 +2926,13 @@ namespace WordPadClone.Formats
                 }
                 else if (child.Name == W + "sdt" || child.Name == W + "customXml" || child.Name == W + "smartTag")
                 {
-                    XElement content = child.Element(W + "sdtContent");
-                    if (content == null) content = child;
-                    foreach (XElement inner in content.Elements()) ReadBlock(inner, model, marks, depth + 1);
+                    ValidateDepth(child, depth + 1);
+                    Paragraph raw = new Paragraph();
+                    raw.IsRawBlock = true;
+                    raw.PreservedXml = child.ToString(SaveOptions.DisableFormatting);
+                    raw.PreservedText = CollectBlockText(child);
+                    raw.Inlines.Add(new TextInline(raw.PreservedText, _defaultRun.Clone()));
+                    model.Paragraphs.Add(raw);
                 }
             }
 
@@ -2865,12 +3037,19 @@ namespace WordPadClone.Formats
                     if (string.Equals(name, "fldSimple", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(name, "instrText", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(name, "fldChar", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(name, "sdt", StringComparison.OrdinalIgnoreCase))
+                        || string.Equals(name, "sdt", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "bookmarkStart", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "bookmarkEnd", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "oMath", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "oMathPara", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "chart", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "altChunk", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "pgBorders", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "background", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "customXml", StringComparison.OrdinalIgnoreCase))
                     {
                         preserve = true;
-                        if (string.Equals(name, "instrText", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(name, "fldChar", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(name, "sdt", StringComparison.OrdinalIgnoreCase))
+                        if (!string.Equals(name, "fldSimple", StringComparison.OrdinalIgnoreCase))
                             p.HasUnmodeledField = true;
                         if (string.Equals(name, "fldSimple", StringComparison.OrdinalIgnoreCase)
                             && FieldText.ParseInstruction((string)node.Attribute(W + "instr") ?? string.Empty) == FieldKind.None)
@@ -2903,6 +3082,10 @@ namespace WordPadClone.Formats
                 string format = level != null ? level.Format : "bullet";
                 bool bullet = string.Equals(format, "bullet", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(format);
 
+                p.NumberId = numId;
+                p.NumberStart = level == null ? 1 : level.Start;
+                p.NumberFormat = level == null ? format : level.Format;
+                p.NumberText = level == null ? string.Empty : level.Text;
                 if (level != null)
                 {
                     if (level.Left > 0 && p.LeftIndentTwips == 0) p.LeftIndentTwips = level.Left;
@@ -2981,8 +3164,26 @@ namespace WordPadClone.Formats
                     {
                         ReadInlines(child, p, baseRun, paragraphStyle, revision, author, date, depth + 1);
                     }
-                    else if (child.Name == W + "bookmarkStart" || child.Name == W + "bookmarkEnd"
-                        || child.Name == W + "proofErr" || child.Name == W + "commentRangeStart"
+                    else if (child.Name == W + "bookmarkStart")
+                    {
+                        BookmarkMark mark = new BookmarkMark();
+                        mark.Name = (string)child.Attribute(W + "name") ?? string.Empty;
+                        int id;
+                        mark.Id = int.TryParse((string)child.Attribute(W + "id"), out id) ? id : 0;
+                        mark.Offset = ParagraphTextLength(p);
+                        mark.Start = true;
+                        p.BookmarkMarks.Add(mark);
+                    }
+                    else if (child.Name == W + "bookmarkEnd")
+                    {
+                        BookmarkMark mark = new BookmarkMark();
+                        int id;
+                        mark.Id = int.TryParse((string)child.Attribute(W + "id"), out id) ? id : 0;
+                        mark.Offset = ParagraphTextLength(p);
+                        mark.Start = false;
+                        p.BookmarkMarks.Add(mark);
+                    }
+                    else if (child.Name == W + "proofErr" || child.Name == W + "commentRangeStart"
                         || child.Name == W + "commentRangeEnd")
                     {
                         // ignored
@@ -4245,6 +4446,10 @@ namespace WordPadClone.Formats
                     if (string.IsNullOrEmpty(name)) name = (string)fonts.Attribute(W + "hAnsi");
                     if (string.IsNullOrEmpty(name)) name = (string)fonts.Attribute(W + "cs");
                     if (string.IsNullOrEmpty(name)) name = (string)fonts.Attribute(W + "eastAsia");
+                    if (string.IsNullOrEmpty(name))
+                        name = ThemeFont((string)fonts.Attribute(W + "asciiTheme"));
+                    if (string.IsNullOrEmpty(name))
+                        name = ThemeFont((string)fonts.Attribute(W + "hAnsiTheme"));
                     if (!string.IsNullOrEmpty(name)) f.FontFamily = name;
                 }
                 f.Bold = ReadOnOff(rPr.Element(W + "b"), f.Bold);
@@ -4260,8 +4465,14 @@ namespace WordPadClone.Formats
                 if (color != null)
                 {
                     string val = (string)color.Attribute(W + "val");
+                    if (string.IsNullOrEmpty(val) || val == "auto")
+                    {
+                        string themeColor = (string)color.Attribute(W + "themeColor");
+                        string themed;
+                        if (!string.IsNullOrEmpty(themeColor) && _themeColors.TryGetValue(themeColor, out themed)) val = themed;
+                    }
                     Color c;
-                    if (val == "auto") f.ForeColor = null;
+                    if (val == "auto" || string.IsNullOrEmpty(val)) f.ForeColor = null;
                     else if (TryHexColor(val, out c)) f.ForeColor = c;
                 }
                 XElement highlight = rPr.Element(W + "highlight");

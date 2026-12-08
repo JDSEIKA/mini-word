@@ -52,9 +52,27 @@ namespace WordPadClone.Formats
         Insert = 1,
         Delete = 2
     }
+    public sealed class BookmarkMark
+    {
+        public string Name = string.Empty;
+        public int Id;
+        public int Offset;
+        public bool Start;
+    }
+
+    public sealed class DocumentBookmark
+    {
+        public string Name = string.Empty;
+        public int StartParagraph;
+        public int StartOffset;
+        public int EndParagraph;
+        public int EndOffset;
+    }
+
     public sealed class DocumentModel
     {
         public readonly List<Paragraph> Paragraphs = new List<Paragraph>();
+        public readonly List<DocumentBookmark> Bookmarks = new List<DocumentBookmark>();
         public readonly List<DocumentSection> Sections = new List<DocumentSection>();
         public readonly List<DocumentNote> Footnotes = new List<DocumentNote>();
         public readonly List<DocumentNote> Endnotes = new List<DocumentNote>();
@@ -284,6 +302,10 @@ namespace WordPadClone.Formats
         public bool RepeatTableHeader;
         public bool HasModeledField;
         public bool HasUnmodeledField;
+        public bool TocFieldStart;
+        public bool TocFieldEnd;
+        public bool IsRawBlock;
+        public readonly List<BookmarkMark> BookmarkMarks = new List<BookmarkMark>();
         public bool IsTocEntry;
         public bool IsTocTitle;
         public int TocLevel = 1;
@@ -300,6 +322,10 @@ namespace WordPadClone.Formats
         public int BulletLevel;
         public bool Numbered;
         public int NumberLevel;
+        public int NumberId;
+        public int NumberStart = 1;
+        public string NumberFormat = string.Empty;
+        public string NumberText = string.Empty;
         public bool PageBreakBefore;
         public int SectionIndex;
         public int OutlineLevel;
