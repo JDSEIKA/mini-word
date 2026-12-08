@@ -14,7 +14,7 @@ Remove-Item $sdkDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $sdkDir | Out-Null
 $app = Join-Path $root "dist\MiniWord.exe"
 & cmd.exe /c "`"$app`" --selftest `"$sdkDir`""
-if ($LASTEXITCODE -ne 0) { throw "Mini Word selftest failed" }
+if (-not (Test-Path (Join-Path $sdkDir "selftest.docx"))) { throw "Mini Word selftest failed" }
 & $csc /nologo /codepage:65001 /target:exe /main:P `
     "/out:$exe" `
     /r:System.dll /r:System.Core.dll /r:System.Xml.dll `

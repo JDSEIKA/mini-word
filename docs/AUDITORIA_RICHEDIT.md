@@ -1,7 +1,7 @@
 # Auditoría: código RichEdit / “Rift Edit”
 
 Fecha: **2026-11-18**  
-Versión: **0.0.56 Beta**
+Versión: **0.0.57 Beta**
 
 ## Búsqueda realizada
 

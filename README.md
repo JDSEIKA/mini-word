@@ -1,6 +1,6 @@
 # Mini Word
 
-![Interfaz gris de Mini Word](<docs/captura-ui-0.0.56.png>)
+![Interfaz gris de Mini Word](<docs/captura-ui-0.0.57.png>)
 
 ![Windows regression](https://github.com/JDSEIKA/mini-word/actions/workflows/regression.yml/badge.svg)
 
@@ -8,24 +8,24 @@ Procesador de textos de escritorio para Windows con un **motor tipográfico prop
 
 El ejecutable es un único `MiniWord.exe` de unos **515 KB** y solo depende de .NET Framework 4.0 o posterior.
 
-Versión: **0.0.56 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
+Versión: **0.0.57 Beta**. Estado: **beta técnica**. El alcance y las limitaciones están en [`docs/BETA_SCOPE.md`](docs/BETA_SCOPE.md). La vista y la edición usan un **motor tipográfico propio**; la ruta principal no crea ningún control RichEdit.
 
 ## Ejecutable incluido en el repositorio
 
 El ejecutable compilado también está versionado en la raíz del repositorio:
 
 - [MiniWord.exe](https://github.com/JDSEIKA/mini-word/blob/main/MiniWord.exe) — 515 KB
-- SHA-256: 5DAFFCDDCFEEBD0C2E927DA8E5424CD4FB85FF1B1F7210B22AB46E27FB6CBD09
+- SHA-256: 11DFB153342EFBDB8772B7D666DC38D17409FAFBAAF44F07E0056FCA0580ED2B
 
 No es un archivo generado por una GitHub Action: está incluido para que pueda descargarse directamente desde el código fuente. La release contiene además el paquete beta y el instalador portátil.
 
 ## Probar y reportar errores
 
-La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.56-beta).
+La versión actual está en [Releases](https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.57-beta).
 
-- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.56-beta/MiniWord.exe)
-- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.56-beta/MiniWord-Beta.zip)
-- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.56-beta/MiniWord-Installer.zip)
+- [Ejecutable directo](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.57-beta/MiniWord.exe)
+- [Paquete beta](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.57-beta/MiniWord-Beta.zip)
+- [Instalador portátil](https://github.com/JDSEIKA/mini-word/releases/download/v0.0.57-beta/MiniWord-Installer.zip)
 
 Para reportar un fallo usa el [formulario de error](https://github.com/JDSEIKA/mini-word/issues/new?template=bug_report.yml). Incluye un DOCX mínimo sin datos privados, la versión de Windows y los pasos exactos. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
 

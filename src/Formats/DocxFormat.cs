@@ -1291,6 +1291,24 @@ namespace WordPadClone.Formats
                     w.WriteEndElement();
                     continue;
                 }
+                PlaceholderInline placeholder = p.Inlines[i] as PlaceholderInline;
+                if (placeholder != null)
+                {
+                    if (!string.IsNullOrEmpty(placeholder.RawXml))
+                    {
+                        w.WriteRaw(placeholder.RawXml);
+                    }
+                    else
+                    {
+                        w.WriteStartElement("w", "r", W.NamespaceName);
+                        w.WriteStartElement("w", "t", W.NamespaceName);
+                        w.WriteAttributeString("xml", "space", null, "preserve");
+                        w.WriteString(placeholder.Label ?? string.Empty);
+                        w.WriteEndElement();
+                        w.WriteEndElement();
+                    }
+                    continue;
+                }
                 ImageInline img = p.Inlines[i] as ImageInline;
                 if (img != null)
                 {

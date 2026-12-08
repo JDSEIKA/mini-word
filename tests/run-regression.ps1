@@ -283,6 +283,18 @@ try {
     try { & $accessExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "accessibility smoke failed" }
+    $objectTest = Join-Path $PSScriptRoot "ObjectPreservationSmoke.cs"
+    $objectExe = Join-Path $tmp "ObjectPreservationSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$objectExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $objectTest
+    if ($LASTEXITCODE -ne 0) { throw "object preservation smoke compile failed" }
+    Push-Location $root
+    try { & $objectExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "object preservation smoke failed" }
+
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

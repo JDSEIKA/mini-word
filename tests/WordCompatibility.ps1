@@ -96,3 +96,4 @@ Write-Output "WORD_COMPATIBILITY_FAIL=$fail"
 Write-Output "WORD_COMPATIBILITY_PAGES=$totalPages"
 if ($fail -gt 0) { exit 1 }
 Write-Output "WORD_COMPATIBILITY=PASS"
+exit 0
