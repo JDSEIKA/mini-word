@@ -22,6 +22,7 @@ namespace WordPadClone.Controls
                 | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             AccessibleName = "Pestañas de la cinta";
             AccessibleDescription = "Pestañas de las herramientas de Mini Word";
+            AccessibleRole = AccessibleRole.PageTabList;
             TabStop = true;
             if (_tabs != null) _tabs.SelectedIndexChanged += delegate { Invalidate(); };
         }

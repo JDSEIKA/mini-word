@@ -272,6 +272,17 @@ try {
     try { & $protectionExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "protection smoke failed" }
+    $accessTest = Join-Path $PSScriptRoot "AccessibilitySmoke.cs"
+    $accessExe = Join-Path $tmp "AccessibilitySmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$accessExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $accessTest
+    if ($LASTEXITCODE -ne 0) { throw "accessibility smoke compile failed" }
+    Push-Location $root
+    try { & $accessExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "accessibility smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
