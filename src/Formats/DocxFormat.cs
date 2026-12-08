@@ -765,6 +765,12 @@ namespace WordPadClone.Formats
 
         private static void WriteTable(XmlWriter w, Paragraph p, List<HyperlinkPart> hyperlinks)
         {
+            if (!string.IsNullOrEmpty(p.PreservedTableXml)
+                && string.Equals(TableKey(p), p.PreservedTableKey ?? string.Empty, StringComparison.Ordinal))
+            {
+                w.WriteRaw(p.PreservedTableXml);
+                return;
+            }
             p.EnsureTableCells();
             if (p.TableRows == null && p.TableCells != null) p.SyncTableRows();
             string[][] rows = p.TableRows;
@@ -1341,6 +1347,39 @@ namespace WordPadClone.Formats
             w.WriteAttributeString("w", "fldCharType", W.NamespaceName, "end");
             w.WriteEndElement();
             w.WriteEndElement();
+        }
+
+        private static string TableKey(Paragraph p)
+        {
+            if (p == null) return string.Empty;
+            StringBuilder key = new StringBuilder();
+            key.Append(p.TableWidthTwips).Append('|').Append(p.TableStyleName).Append('|')
+                .Append(p.TableBorderSize).Append('|').Append(p.RepeatTableHeader ? 1 : 0);
+            if (p.TableRows != null)
+            {
+                for (int r = 0; r < p.TableRows.Length; r++)
+                {
+                    key.Append('#').Append(r);
+                    if (p.TableRows[r] == null) continue;
+                    for (int c = 0; c < p.TableRows[r].Length; c++)
+                        key.Append('|').Append(p.TableRows[r][c] ?? string.Empty);
+                }
+            }
+            if (p.TableCells != null)
+            {
+                for (int r = 0; r < p.TableCells.Length; r++)
+                {
+                    if (p.TableCells[r] == null) continue;
+                    for (int c = 0; c < p.TableCells[r].Length; c++)
+                    {
+                        TableCell cell = p.TableCells[r][c];
+                        if (cell == null) continue;
+                        key.Append('^').Append(cell.ColSpan).Append(',').Append(cell.RowSpan)
+                            .Append(',').Append(cell.Covered ? 1 : 0).Append(',').Append(cell.LinkUrl);
+                    }
+                }
+            }
+            return key.ToString();
         }
 
         private static void WriteHeaderFooterReference(XmlWriter w, string element,
@@ -3928,7 +3967,42 @@ namespace WordPadClone.Formats
                     ? table.Element(W + "tblPr").Element(W + "tblW") : null;
                 if (tblW != null) width = ReadIntAttr(tblW, "w");
                 p.TableWidthTwips = width > 0 ? width : 0;
+                p.PreservedTableXml = table.ToString(SaveOptions.DisableFormatting);
+                p.PreservedTableKey = TableModelKey(p);
                 model.Paragraphs.Add(p);
+            }
+
+            private static string TableModelKey(Paragraph p)
+            {
+                if (p == null) return string.Empty;
+                StringBuilder key = new StringBuilder();
+                key.Append(p.TableWidthTwips).Append('|').Append(p.TableStyleName).Append('|')
+                    .Append(p.TableBorderSize).Append('|').Append(p.RepeatTableHeader ? 1 : 0);
+                if (p.TableRows != null)
+                {
+                    for (int r = 0; r < p.TableRows.Length; r++)
+                    {
+                        key.Append('#').Append(r);
+                        if (p.TableRows[r] == null) continue;
+                        for (int c = 0; c < p.TableRows[r].Length; c++)
+                            key.Append('|').Append(p.TableRows[r][c] ?? string.Empty);
+                    }
+                }
+                if (p.TableCells != null)
+                {
+                    for (int r = 0; r < p.TableCells.Length; r++)
+                    {
+                        if (p.TableCells[r] == null) continue;
+                        for (int c = 0; c < p.TableCells[r].Length; c++)
+                        {
+                            TableCell cell = p.TableCells[r][c];
+                            if (cell == null) continue;
+                            key.Append('^').Append(cell.ColSpan).Append(',').Append(cell.RowSpan)
+                                .Append(',').Append(cell.Covered ? 1 : 0).Append(',').Append(cell.LinkUrl);
+                        }
+                    }
+                }
+                return key.ToString();
             }
 
             private static Color? ReadColor(string value)

@@ -343,6 +343,8 @@ namespace WordPadClone.Formats
         public int TableWidthTwips;
         public int[] TableRowHeightsTwips;
         public string TableStyleName = string.Empty;
+        public string PreservedTableXml;
+        public string PreservedTableKey;
         public Color? TableShading;
         public Color? TableBorderColor;
         public int TableBorderSize;
