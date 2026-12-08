@@ -14,6 +14,10 @@ if (-not (Test-Path $generatedDoc)) {
 }
 $samples = @(
     (Join-Path $root "test-assets\root\formato-carta-de-recomendacion.docx"),
+    (Join-Path $root "test-assets\corpus\poi-table.docx"),
+    (Join-Path $root "test-assets\corpus\poi-field-codes.docx"),
+    (Join-Path $root "test-assets\corpus\python-docx-images.docx"),
+    (Join-Path $root "test-assets\corpus\poi-fancy-foot.docx"),
     $generatedDoc
 )
 foreach ($sample in $samples) { Unblock-File $sample -ErrorAction SilentlyContinue }
