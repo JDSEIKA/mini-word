@@ -318,6 +318,7 @@ namespace WordPadClone.Formats
         public string ContentControlAlias = string.Empty;
         public string ContentControlTag = string.Empty;
         public string ContentControlType = "texto";
+        public readonly List<string> ContentControlItems = new List<string>();
         public readonly List<BookmarkMark> BookmarkMarks = new List<BookmarkMark>();
         public bool IsTocEntry;
         public bool IsTocTitle;

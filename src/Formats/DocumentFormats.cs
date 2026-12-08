@@ -281,6 +281,8 @@ namespace WordPadClone.Formats
                 p.ContentControlAlias = sp.ContentControlAlias;
                 p.ContentControlTag = sp.ContentControlTag;
                 p.ContentControlType = sp.ContentControlType;
+                for (int ci = 0; ci < sp.ContentControlItems.Count; ci++)
+                    p.ContentControlItems.Add(sp.ContentControlItems[ci]);
                 for (int bm = 0; bm < sp.BookmarkMarks.Count; bm++)
                 {
                     BookmarkMark sourceMark = sp.BookmarkMarks[bm];

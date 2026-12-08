@@ -3051,6 +3051,13 @@ namespace WordPadClone.Formats
                             else if (local == "date") raw.ContentControlType = "fecha";
                             else if (local == "checkbox") raw.ContentControlType = "casilla";
                         }
+                        foreach (XElement list in sdtPr.Descendants())
+                        {
+                            if (list.Name.LocalName != "listItem") continue;
+                            string value = (string)list.Attribute(W + "displayText");
+                            if (string.IsNullOrEmpty(value)) value = (string)list.Attribute(W + "value");
+                            if (!string.IsNullOrEmpty(value)) raw.ContentControlItems.Add(value);
+                        }
                     }
                     raw.Inlines.Add(new TextInline(raw.PreservedText, _defaultRun.Clone()));
                     model.Paragraphs.Add(raw);
