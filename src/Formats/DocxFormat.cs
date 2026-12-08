@@ -3285,6 +3285,15 @@ namespace WordPadClone.Formats
                     {
                         ReadInlines(child, p, baseRun, paragraphStyle, revision, author, date, depth + 1);
                     }
+                    else if (child.Name.LocalName == "oMath" || child.Name.LocalName == "oMathPara"
+                        || child.Name.LocalName == "chart" || child.Name.LocalName == "SmartArt")
+                    {
+                        string label = child.Name.LocalName == "chart" ? "[Gráfico]"
+                            : child.Name.LocalName == "SmartArt" ? "[SmartArt]" : "[Ecuación]";
+                        p.Inlines.Add(new PlaceholderInline(label,
+                            child.ToString(SaveOptions.DisableFormatting), baseRun.Clone()));
+                        p.HasUnmodeledField = true;
+                    }
                     else if (child.Name == W + "bookmarkStart")
                     {
                         BookmarkMark mark = new BookmarkMark();

@@ -542,6 +542,18 @@ namespace WordPadClone.Formats
         }
     }
 
+    public sealed class PlaceholderInline : Inline
+    {
+        public string Label = string.Empty;
+        public string RawXml = string.Empty;
+
+        public PlaceholderInline(string label, string rawXml, RunFormat format) : base(format)
+        {
+            Label = label ?? string.Empty;
+            RawXml = rawXml ?? string.Empty;
+        }
+    }
+
     public sealed class ImageInline : Inline
     {
         public byte[] Data;

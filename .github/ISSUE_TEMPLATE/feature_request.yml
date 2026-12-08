@@ -7,7 +7,7 @@ body:
     id: version
     attributes:
       label: Versión de Mini Word
-      placeholder: "0.0.46 Beta"
+      placeholder: "0.0.47 Beta"
     validations:
       required: true
   - type: textarea

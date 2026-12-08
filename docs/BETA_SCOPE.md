@@ -1,6 +1,6 @@
 # Mini Word — alcance de beta
 
-Versión de evaluación: 0.0.46 Beta
+Versión de evaluación: 0.0.47 Beta
 Fecha: 2026-12-05
 
 > **Actualización 0.0.21:** campos simples, índice, control de cambios, comparación, estilos y comentarios con respuestas están implementados. Los campos/TOC complejos de Word siguen siendo parciales.

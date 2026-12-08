@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: "Descargar la última beta"
-    url: "https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.46-beta"
+    url: "https://github.com/JDSEIKA/mini-word/releases/tag/v0.0.47-beta"
     about: "Ejecutable, paquete beta e instalador portátil."
   - name: "Preguntas y comentarios generales"
     url: "https://github.com/JDSEIKA/mini-word/discussions"

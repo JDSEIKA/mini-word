@@ -2138,6 +2138,17 @@ namespace WordPadClone.Controls
 						}
 					}
 				}
+				PlaceholderInline placeholder = p.Inlines[i] as PlaceholderInline;
+				if (placeholder != null)
+				{
+					Token tokenPlaceholder = new Token();
+					tokenPlaceholder.Text = placeholder.Label;
+					tokenPlaceholder.Format = placeholder.Format;
+					tokenPlaceholder.Start = num;
+					tokenPlaceholder.End = num;
+					list.Add(tokenPlaceholder);
+					continue;
+				}
 				ImageInline imageInline = p.Inlines[i] as ImageInline;
 				if (imageInline != null)
 				{
