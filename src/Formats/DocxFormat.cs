@@ -3079,6 +3079,14 @@ namespace WordPadClone.Formats
                             if (string.IsNullOrEmpty(value)) value = (string)list.Attribute(W + "value");
                             if (!string.IsNullOrEmpty(value)) raw.ContentControlItems.Add(value);
                         }
+                        foreach (XElement check in sdtPr.Descendants())
+                        {
+                            if (check.Name.LocalName != "checked") continue;
+                            XAttribute value = check.Attribute(check.Name.Namespace + "val");
+                            if (value == null) value = check.Attribute(W + "val");
+                            raw.ContentControlChecked = value != null
+                                && (value.Value == "1" || string.Equals(value.Value, "true", StringComparison.OrdinalIgnoreCase));
+                        }
                     }
                     raw.Inlines.Add(new TextInline(raw.PreservedText, _defaultRun.Clone()));
                     model.Paragraphs.Add(raw);

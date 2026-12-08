@@ -2,7 +2,7 @@ namespace WordPadClone
 {
     internal static class AppInfo
     {
-        public const string Version = "0.0.54 Beta";
-        public const string VersionTag = "v0.0.54-beta";
+        public const string Version = "0.0.55 Beta";
+        public const string VersionTag = "v0.0.55-beta";
     }
 }

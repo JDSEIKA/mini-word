@@ -915,6 +915,52 @@ namespace WordPadClone.Controls
 			catch { return false; }
 		}
 
+		public bool SetContentControlChecked(int paragraphIndex, bool isChecked)
+		{
+			if (_document == null || paragraphIndex < 0 || paragraphIndex >= _document.Paragraphs.Count)
+				return false;
+			Paragraph p = _document.Paragraphs[paragraphIndex];
+			if (!p.IsRawBlock || string.IsNullOrEmpty(p.PreservedXml)) return false;
+			try
+			{
+				XDocument xml = XDocument.Parse(p.PreservedXml);
+				XNamespace w14 = "http://schemas.microsoft.com/office/word/2010/wordml";
+				XElement checkedElement = null;
+				XElement sdtPr = null;
+				foreach (XElement node in xml.Descendants())
+				{
+					if (node.Name.LocalName == "sdtPr") sdtPr = node;
+					if (node.Name.LocalName == "checked") checkedElement = node;
+				}
+				if (checkedElement == null)
+				{
+					if (sdtPr == null) return false;
+					if (sdtPr.Attribute(XNamespace.Xmlns + "w14") == null)
+						sdtPr.Add(new XAttribute(XNamespace.Xmlns + "w14", w14.NamespaceName));
+					checkedElement = new XElement(w14 + "checked");
+					sdtPr.Add(checkedElement);
+				}
+				checkedElement.SetAttributeValue(w14 + "val", isChecked ? "1" : "0");
+				string value = isChecked ? "☒" : "☐";
+				bool updated = false;
+				foreach (XElement text in xml.Descendants())
+					if (text.Name.LocalName == "t")
+					{
+						text.Value = updated ? string.Empty : value;
+						updated = true;
+					}
+				p.PreservedXml = xml.ToString(SaveOptions.DisableFormatting);
+				p.PreservedText = value;
+				p.ContentControlChecked = isChecked;
+				p.Inlines.Clear();
+				p.Inlines.Add(new TextInline(value, _typingFormat.Clone()));
+				InvalidateLayout(true);
+				OnTextChanged();
+				return true;
+			}
+			catch { return false; }
+		}
+
 		public bool InsertBookmark(string name)
 		{
 			if (_document == null || string.IsNullOrEmpty(name) || _caret.P < 0
