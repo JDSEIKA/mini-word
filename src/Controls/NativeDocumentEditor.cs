@@ -457,6 +457,8 @@ namespace WordPadClone.Controls
 
 		private int _spellUnavailableAttempts;
 
+		public bool ReadOnly;
+
 		public DocumentModel Document
 		{
 			get
@@ -4976,6 +4978,7 @@ namespace WordPadClone.Controls
 		}
 		private void DeleteSelectionInternal()
 		{
+			if (ReadOnly) return;
 			if (!HasSelection)
 			{
 				return;
@@ -5090,6 +5093,7 @@ namespace WordPadClone.Controls
 
 		private void InsertTextAtCaret(string text)
 		{
+			if (ReadOnly) return;
 			if (string.IsNullOrEmpty(text))
 			{
 				if (HasSelection)

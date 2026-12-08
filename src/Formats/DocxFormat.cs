@@ -467,6 +467,13 @@ namespace WordPadClone.Formats
                         if (doc.Sections[i].DifferentOddEven) evenOdd = true;
                     if (evenOdd)
                         w.WriteElementString("w", "evenAndOddHeaders", W.NamespaceName, string.Empty);
+                    if (doc.IsProtected)
+                    {
+                        w.WriteStartElement("w", "documentProtection", W.NamespaceName);
+                        w.WriteAttributeString("w", "edit", W.NamespaceName, "readOnly");
+                        w.WriteAttributeString("w", "enforcement", W.NamespaceName, "1");
+                        w.WriteEndElement();
+                    }
                     w.WriteEndElement();
                     w.WriteEndDocument();
                 }
@@ -2355,11 +2362,31 @@ namespace WordPadClone.Formats
             DocumentModel model = reader.ReadDocument(document);
             if (numbering != null && zip.ContainsKey("word/numbering.xml"))
                 model.PreservedNumberingXml = zip["word/numbering.xml"];
+            ReadProtection(zip, model);
             DetectUnsupported(document, model);
             DetectSecurityRisks(zip, model);
             ReadCoreProperties(zip, model);
             PreserveUnknownParts(zip, model);
             return model;
+        }
+
+        private static void ReadProtection(Dictionary<string, byte[]> zip, DocumentModel model)
+        {
+            if (zip == null || model == null) return;
+            byte[] data;
+            if (!zip.TryGetValue("word/settings.xml", out data)) return;
+            try
+            {
+                XDocument settings = LoadXml(data);
+                XElement protection = settings.Descendants(W + "documentProtection").FirstOrDefault();
+                if (protection == null) return;
+                string enforcement = (string)protection.Attribute(W + "enforcement");
+                string edit = (string)protection.Attribute(W + "edit");
+                model.IsProtected = (enforcement == "1"
+                    || string.Equals(enforcement, "true", StringComparison.OrdinalIgnoreCase))
+                    && !string.Equals(edit, "none", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { }
         }
 
         private static void DetectSecurityRisks(Dictionary<string, byte[]> zip, DocumentModel model)

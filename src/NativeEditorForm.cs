@@ -1754,6 +1754,7 @@ namespace WordPadClone
             first.LineSpacing = 1;
             doc.Paragraphs.Add(first);
             _editor.Document = doc;
+            _editor.ReadOnly = doc.IsProtected;
             SyncTrackChangesButton();
             _path = string.Empty;
             _format = DocumentFormat.Docx;
@@ -1787,6 +1788,7 @@ namespace WordPadClone
                 if (format == DocumentFormat.Doc && !model.UnsupportedFeatures.Contains("Formato DOC 97-2003 (importación)"))
                     model.UnsupportedFeatures.Add("Formato DOC 97-2003 (importación)");
                 _editor.Document = model;
+                _editor.ReadOnly = model.IsProtected;
                 SyncTrackChangesButton();
                 ClearRecoveryFiles();
                 _recoveryPath = null;

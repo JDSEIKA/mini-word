@@ -97,6 +97,7 @@ namespace WordPadClone.Formats
         public string Author = string.Empty;
         public bool TrackChanges;
         public bool ShowRevisions = true;
+        public bool IsProtected;
 
         // Page furniture is part of the document, not of the application.
         // {PAGE} and {NUMPAGES} are expanded by the view and by the printer.

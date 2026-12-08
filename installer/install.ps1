@@ -22,7 +22,7 @@ $shortcut.Description = "Mini Word"
 $shortcut.Save()
 
 Set-Content -LiteralPath (Join-Path $InstallDirectory "VERSION.txt") `
-    -Value "Mini Word 0.0.52 Beta ($(Get-Date -Format yyyy-MM-dd))" -Encoding UTF8
+    -Value "Mini Word 0.0.53 Beta ($(Get-Date -Format yyyy-MM-dd))" -Encoding UTF8
 
 Write-Host "Mini Word instalado en $InstallDirectory"
 Write-Host "Acceso directo: $shortcutPath"

@@ -208,6 +208,7 @@ namespace WordPadClone.Formats
             copy.Author = source.Author;
             copy.TrackChanges = source.TrackChanges;
             copy.ShowRevisions = source.ShowRevisions;
+            copy.IsProtected = source.IsProtected;
             copy.PreservedNumberingXml = source.PreservedNumberingXml;
             foreach (KeyValuePair<string, string> pair in source.MergeData)
                 copy.MergeData[pair.Key] = pair.Value;
