@@ -276,6 +276,9 @@ namespace WordPadClone.Formats
                 p.TocFieldStart = sp.TocFieldStart;
                 p.TocFieldEnd = sp.TocFieldEnd;
                 p.IsRawBlock = sp.IsRawBlock;
+                p.ContentControlAlias = sp.ContentControlAlias;
+                p.ContentControlTag = sp.ContentControlTag;
+                p.ContentControlType = sp.ContentControlType;
                 for (int bm = 0; bm < sp.BookmarkMarks.Count; bm++)
                 {
                     BookmarkMark sourceMark = sp.BookmarkMarks[bm];

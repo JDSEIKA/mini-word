@@ -190,6 +190,37 @@ namespace WordPadClone.Formats
             return Display(field.Field, doc, page, pageCount);
         }
 
+        public static string EvaluateIf(string instruction)
+        {
+            string body = (instruction ?? string.Empty).Trim();
+            if (body.StartsWith("IF", StringComparison.OrdinalIgnoreCase))
+                body = body.Substring(2).Trim();
+            List<string> tokens = new List<string>();
+            StringBuilder token = new StringBuilder();
+            bool quoted = false;
+            for (int i = 0; i < body.Length; i++)
+            {
+                char c = body[i];
+                if (c == '"') { quoted = !quoted; continue; }
+                if (!quoted && char.IsWhiteSpace(c))
+                {
+                    if (token.Length > 0) { tokens.Add(token.ToString()); token.Length = 0; }
+                    continue;
+                }
+                token.Append(c);
+            }
+            if (token.Length > 0) tokens.Add(token.ToString());
+            int op = -1;
+            for (int i = 0; i < tokens.Count; i++)
+                if (tokens[i] == "=" || tokens[i] == "<>" || tokens[i] == "==") { op = i; break; }
+            if (op <= 0 || op + 1 >= tokens.Count) return string.Empty;
+            bool equal = string.Equals(tokens[op - 1], tokens[op + 1], StringComparison.OrdinalIgnoreCase);
+            bool condition = tokens[op] == "<>" ? !equal : equal;
+            string trueText = op + 2 < tokens.Count ? tokens[op + 2] : "Sí";
+            string falseText = op + 3 < tokens.Count ? tokens[op + 3] : "No";
+            return condition ? trueText : falseText;
+        }
+
         public static string Argument(string instruction)
         {
             string value = (instruction ?? string.Empty).Trim();
@@ -672,6 +703,9 @@ namespace WordPadClone.Formats
             p.TocFieldStart = source.TocFieldStart;
             p.TocFieldEnd = source.TocFieldEnd;
             p.IsRawBlock = source.IsRawBlock;
+            p.ContentControlAlias = source.ContentControlAlias;
+            p.ContentControlTag = source.ContentControlTag;
+            p.ContentControlType = source.ContentControlType;
             for (int bm = 0; bm < source.BookmarkMarks.Count; bm++)
             {
                 BookmarkMark sourceMark = source.BookmarkMarks[bm];

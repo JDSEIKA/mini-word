@@ -239,6 +239,17 @@ try {
     try { & $bookmarkEditExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "bookmark edit smoke failed" }
+    $fieldTest = Join-Path $PSScriptRoot "FieldUpdateSmoke.cs"
+    $fieldExe = Join-Path $tmp "FieldUpdateSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$fieldExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $fieldTest
+    if ($LASTEXITCODE -ne 0) { throw "field update smoke compile failed" }
+    Push-Location $root
+    try { & $fieldExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "field update smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

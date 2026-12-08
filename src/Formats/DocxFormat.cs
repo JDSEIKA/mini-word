@@ -3036,6 +3036,22 @@ namespace WordPadClone.Formats
                     raw.IsRawBlock = true;
                     raw.PreservedXml = child.ToString(SaveOptions.DisableFormatting);
                     raw.PreservedText = CollectBlockText(child);
+                    XElement sdtPr = child.Element(W + "sdtPr");
+                    if (sdtPr != null)
+                    {
+                        XElement alias = sdtPr.Element(W + "alias");
+                        if (alias != null) raw.ContentControlAlias = (string)alias.Attribute(W + "val") ?? string.Empty;
+                        XElement tag = sdtPr.Element(W + "tag");
+                        if (tag != null) raw.ContentControlTag = (string)tag.Attribute(W + "val") ?? string.Empty;
+                        foreach (XElement item in sdtPr.Elements())
+                        {
+                            string local = item.Name.LocalName;
+                            if (local == "text" || local == "richText") raw.ContentControlType = "texto";
+                            else if (local == "dropDownList" || local == "comboBox") raw.ContentControlType = "lista";
+                            else if (local == "date") raw.ContentControlType = "fecha";
+                            else if (local == "checkbox") raw.ContentControlType = "casilla";
+                        }
+                    }
                     raw.Inlines.Add(new TextInline(raw.PreservedText, _defaultRun.Clone()));
                     model.Paragraphs.Add(raw);
                 }

@@ -1334,6 +1334,7 @@ namespace WordPadClone.Controls
 		{
 			bool changed = false;
 			int pageCount = Math.Max(1, _pages.Count);
+			Dictionary<string, int> sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 			for (int p = 0; p < _document.Paragraphs.Count; p++)
 			{
 				Paragraph paragraph = _document.Paragraphs[p];
@@ -1360,6 +1361,17 @@ namespace WordPadClone.Controls
 					string value;
 					if (run.Field == FieldKind.NumPages) value = pageCount.ToString(CultureInfo.InvariantCulture);
 					else if (run.Field == FieldKind.Page) value = fieldPage.ToString(CultureInfo.InvariantCulture);
+					else if (run.Field == FieldKind.Seq)
+					{
+						string key = string.IsNullOrEmpty(run.FieldBookmark) ? "SEQ" : run.FieldBookmark;
+						int next;
+						sequences.TryGetValue(key, out next);
+						next++;
+						sequences[key] = next;
+						value = next.ToString(CultureInfo.InvariantCulture);
+					}
+					else if (run.Field == FieldKind.If) value = FieldText.EvaluateIf(run.FieldInstruction);
+					else if (run.Field == FieldKind.MergeField) value = run.Text;
 					else value = FieldText.Display(run, _document, fieldPage, pageCount);
 					if (!string.Equals(run.Text, value, StringComparison.Ordinal))
 					{

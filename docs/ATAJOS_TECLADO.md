@@ -1,7 +1,7 @@
 # Atajos de teclado
 
 Fecha: 2026-11-24  
-Versión: 0.0.45 Beta
+Versión: 0.0.46 Beta
 
 ## Archivo y edición
 
