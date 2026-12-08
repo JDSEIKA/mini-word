@@ -32,6 +32,9 @@ internal static class P
             if (bytes.Length < 500) throw new Exception("PDF too small");
             string header = System.Text.Encoding.ASCII.GetString(bytes, 0, Math.Min(5, bytes.Length));
             if (header != "%PDF-") throw new Exception("PDF header");
+            string all = System.Text.Encoding.ASCII.GetString(bytes);
+            if (all.IndexOf("/Type /Page", StringComparison.Ordinal) < 0)
+                throw new Exception("PDF page missing");
             Console.WriteLine("PDF_EXPORT_SMOKE=PASS");
         }
         finally

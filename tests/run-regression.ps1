@@ -250,6 +250,17 @@ try {
     try { & $fieldExe }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "field update smoke failed" }
+    $pdfTest = Join-Path $PSScriptRoot "PdfExportSmoke.cs"
+    $pdfExe = Join-Path $tmp "PdfExportSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$pdfExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $pdfTest
+    if ($LASTEXITCODE -ne 0) { throw "pdf export smoke compile failed" }
+    Push-Location $root
+    try { & $pdfExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "pdf export smoke failed" }
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

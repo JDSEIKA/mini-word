@@ -42,7 +42,13 @@ foreach ($file in @("libreoffice-sample.docx", "libreoffice-sample.odt")) {
     $pdf = [System.IO.Path]::ChangeExtension($path, ".pdf")
     for ($wait = 0; $wait -lt 150 -and -not (Test-Path $pdf); $wait++) { Start-Sleep -Milliseconds 200 }
     if (-not (Test-Path $pdf)) { throw "LibreOffice did not create $pdf" }
-    $bytes = [System.IO.File]::ReadAllBytes($pdf)
+    $bytes = $null
+    for ($read = 0; $read -lt 50 -and $bytes -eq $null; $read++)
+    {
+        try { $bytes = [System.IO.File]::ReadAllBytes($pdf) }
+        catch { Start-Sleep -Milliseconds 200 }
+    }
+    if ($bytes -eq $null) { throw "LibreOffice PDF is locked: $pdf" }
     if ($bytes.Length -lt 4 -or $bytes[0] -ne 0x25 -or $bytes[1] -ne 0x50 -or $bytes[2] -ne 0x44 -or $bytes[3] -ne 0x46) {
         throw "LibreOffice output is not a PDF: $file"
     }
