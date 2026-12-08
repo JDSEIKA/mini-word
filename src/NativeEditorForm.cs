@@ -361,6 +361,7 @@ namespace WordPadClone
             RibbonGroup group = NewGroup("Imprimir");
             group.Strip.Items.Add(LargeButton("Imprimir", "print", delegate { PrintDocument(); }));
             group.Strip.Items.Add(LargeButton("Vista previa", "print", delegate { PrintPreview(); }));
+            group.Strip.Items.Add(LargeButton("PDF", "save", delegate { ExportPdf(); }));
             return group;
         }
 
@@ -2280,6 +2281,27 @@ namespace WordPadClone
             _editor.Zoom = zoom;
             if (_ruler != null) _ruler.Invalidate();
             _stateLabel.Text = "Zoom " + Math.Round(zoom * 100) + "%";
+        }
+
+        private void ExportPdf()
+        {
+            _editor.CommitPendingCellEdit();
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Filter = "PDF (*.pdf)|*.pdf";
+                dialog.FileName = "documento.pdf";
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    PdfExporter.Export(_editor, dialog.FileName);
+                    _stateLabel.Text = "PDF exportado: " + Path.GetFileName(dialog.FileName);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, "Exportar PDF",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
 
         private void PrintDocument()
