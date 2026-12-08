@@ -18,6 +18,16 @@ $samples = @(
 )
 foreach ($sample in $samples) { Unblock-File $sample -ErrorAction SilentlyContinue }
 
+$probe = $null
+try {
+    $probe = New-Object -ComObject Word.Application
+} catch {
+    Write-Output "WORD_COMPATIBILITY=SKIP (Microsoft Word no disponible)"
+    exit 0
+}
+try { $probe.Quit() } catch { }
+[System.Runtime.InteropServices.Marshal]::ReleaseComObject($probe) | Out-Null
+
 $ok = 0
 $fail = 0
 $totalPages = 0
