@@ -22,6 +22,19 @@ internal static class P
         try { DocumentFormats.ReadModelEncrypted(path, "incorrecta"); }
         catch (System.Security.Cryptography.CryptographicException) { rejected = true; }
         if (!rejected) throw new Exception("contraseña incorrecta aceptada");
+        string standardPath = Path.Combine("tmp-regression", "password-standard.docx");
+        string plainPath = Path.Combine("tmp-regression", "password-plain.docx");
+        DocumentFormats.SaveDocx(plainPath, model);
+        byte[] plainZip = File.ReadAllBytes(plainPath);
+        if (File.Exists(standardPath)) File.Delete(standardPath);
+        EncryptedDocx.EncryptStandard(standardPath, plainZip, "clave-segura");
+        byte[] standardZip = EncryptedDocx.Decrypt(standardPath, "clave-segura");
+        if (standardZip.Length != plainZip.Length || standardZip[0] != 80 || standardZip[1] != 75)
+            throw new Exception("Standard roundtrip");
+        bool standardRejected = false;
+        try { EncryptedDocx.Decrypt(standardPath, "incorrecta"); }
+        catch (System.Security.Cryptography.CryptographicException) { standardRejected = true; }
+        if (!standardRejected) throw new Exception("Standard contraseña incorrecta aceptada");
         Console.WriteLine("PASSWORD_DOCX_SMOKE=PASS");
     }
 }

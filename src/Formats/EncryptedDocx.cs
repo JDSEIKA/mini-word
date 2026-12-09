@@ -51,6 +51,31 @@ namespace WordPadClone.Formats
             }
         }
 
+        public static void EncryptStandard(string path, byte[] package, string password)
+        {
+            byte[] template = LoadTemplate();
+            string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)),
+                "MiniWord-Template-" + Guid.NewGuid().ToString("N") + ".docx");
+            File.WriteAllBytes(temp, template);
+            try
+            {
+                using (OleStorage ole = new OleStorage(temp, true, path))
+                {
+                    ole.DestroyStream("EncryptionInfo");
+                    ole.DestroyStream("EncryptedPackage");
+                    byte[] info;
+                    byte[] encrypted = EncryptStandardPayload(package, password, out info);
+                    ole.WriteStream("EncryptionInfo", info);
+                    ole.WriteStream("EncryptedPackage", encrypted);
+                    ole.Commit();
+                }
+            }
+            finally
+            {
+                try { File.Delete(temp); } catch { }
+            }
+        }
+
         public static void Encrypt(string path, byte[] package, string password)
         {
             byte[] template = LoadTemplate();
@@ -102,8 +127,10 @@ namespace WordPadClone.Formats
             if (info.Length < 8) throw new InvalidDataException("EncryptionInfo inválido.");
             int major = BitConverter.ToUInt16(info, 0);
             int minor = BitConverter.ToUInt16(info, 2);
+            if ((major == 4 || major == 3) && minor == 2)
+                return DecryptStandard(info, package, password);
             if (major != 4 || minor != 4)
-                throw new NotSupportedException("Solo se admite cifrado Agile 4.4 en esta versión.");
+                throw new NotSupportedException("Cifrado no soportado (" + major + "." + minor + ").");
             string xml = Encoding.UTF8.GetString(info, 8, info.Length - 8);
             XDocument document = XDocument.Parse(xml);
             XNamespace ns = "http://schemas.microsoft.com/office/2006/encryption";
@@ -137,6 +164,154 @@ namespace WordPadClone.Formats
             int keyBlock = Int(keyData, "blockSize");
             byte[] result = DecryptPackage(package, secret, keySalt, keyHashName, keyBlock);
             return result;
+        }
+
+        private static byte[] DecryptStandard(byte[] info, byte[] package, string password)
+        {
+            int position = 4;
+            ReadUInt32(info, ref position);
+            uint headerSize = ReadUInt32(info, ref position);
+            int headerStart = position;
+            uint flags = ReadUInt32(info, ref position);
+            uint sizeExtra = ReadUInt32(info, ref position);
+            uint algId = ReadUInt32(info, ref position);
+            uint algIdHash = ReadUInt32(info, ref position);
+            uint keySize = ReadUInt32(info, ref position);
+            uint providerType = ReadUInt32(info, ref position);
+            ReadUInt32(info, ref position);
+            ReadUInt32(info, ref position);
+            if (algId != 0x660E && algId != 0x660F && algId != 0x6610)
+                throw new NotSupportedException("Standard RC4 no soportado; use un DOCX AES.");
+            position = headerStart + (int)headerSize;
+            uint saltSize = ReadUInt32(info, ref position);
+            if (saltSize < 16 || position + 16 + 16 + 4 + 32 > info.Length)
+                throw new InvalidDataException("Verificador Standard inválido.");
+            byte[] salt = Slice(info, position, 16);
+            position += 16;
+            byte[] encryptedVerifier = Slice(info, position, 16);
+            position += 16;
+            ReadUInt32(info, ref position);
+            byte[] encryptedHash = Slice(info, position, 32);
+
+            byte[] key = DeriveStandardKey(password, salt, keySize);
+            byte[] verifier = AesEcb(encryptedVerifier, key, false);
+            byte[] expected = Hash("SHA1", verifier);
+            byte[] actual = AesEcb(encryptedHash, key, false);
+            if (!EqualPrefix(expected, actual, 20)) throw new CryptographicException("Contraseña incorrecta.");
+
+            if (package.Length < 8) throw new InvalidDataException("Paquete cifrado inválido.");
+            int total = BitConverter.ToInt32(package, 0);
+            byte[] encrypted = new byte[package.Length - 8];
+            Buffer.BlockCopy(package, 8, encrypted, 0, encrypted.Length);
+            byte[] plain = AesEcb(encrypted, key, false);
+            if (total < 0 || total > plain.Length) throw new InvalidDataException("Tamaño Standard inválido.");
+            byte[] result = new byte[total];
+            Buffer.BlockCopy(plain, 0, result, 0, total);
+            return result;
+        }
+
+        private static byte[] DeriveStandardKey(string password, byte[] salt, uint keySize)
+        {
+            byte[] h = Hash("SHA1", salt, Encoding.Unicode.GetBytes(password ?? string.Empty));
+            for (int i = 0; i < 50000; i++)
+            {
+                byte[] iterator = BitConverter.GetBytes(i);
+                byte[] input = new byte[4 + h.Length];
+                Buffer.BlockCopy(iterator, 0, input, 0, 4);
+                Buffer.BlockCopy(h, 0, input, 4, h.Length);
+                h = Hash("SHA1", input);
+            }
+            byte[] block = BitConverter.GetBytes(0);
+            byte[] hfinal = Hash("SHA1", h, block);
+            byte[] buf1 = new byte[64];
+            for (int i = 0; i < 64; i++) buf1[i] = 0x36;
+            for (int i = 0; i < hfinal.Length; i++) buf1[i] ^= hfinal[i];
+            byte[] x1 = Hash("SHA1", buf1);
+            byte[] buf2 = new byte[64];
+            for (int i = 0; i < 64; i++) buf2[i] = 0x5C;
+            for (int i = 0; i < hfinal.Length; i++) buf2[i] ^= hfinal[i];
+            byte[] x2 = Hash("SHA1", buf2);
+            byte[] all = new byte[x1.Length + x2.Length];
+            Buffer.BlockCopy(x1, 0, all, 0, x1.Length);
+            Buffer.BlockCopy(x2, 0, all, x1.Length, x2.Length);
+            int count = Math.Min((int)(keySize / 8), all.Length);
+            byte[] key = new byte[count];
+            Buffer.BlockCopy(all, 0, key, 0, count);
+            return key;
+        }
+
+        private static byte[] AesEcb(byte[] data, byte[] key, bool encrypt)
+        {
+            if (data.Length % 16 != 0) throw new ArgumentException("AES-ECB length " + data.Length + " key " + key.Length);
+            using (AesManaged aes = new AesManaged())
+            {
+                aes.Mode = CipherMode.ECB;
+                aes.Padding = PaddingMode.None;
+                aes.Key = key;
+                aes.IV = new byte[16];
+                using (ICryptoTransform transform = encrypt ? aes.CreateEncryptor() : aes.CreateDecryptor())
+                    return transform.TransformFinalBlock(data, 0, data.Length);
+            }
+        }
+
+        private static uint ReadUInt32(byte[] data, ref int position)
+        {
+            if (position + 4 > data.Length) throw new InvalidDataException("EncryptionInfo truncado.");
+            uint value = BitConverter.ToUInt32(data, position);
+            position += 4;
+            return value;
+        }
+
+        private static byte[] Slice(byte[] data, int offset, int count)
+        {
+            byte[] result = new byte[count];
+            Buffer.BlockCopy(data, offset, result, 0, count);
+            return result;
+        }
+
+        private static byte[] EncryptStandardPayload(byte[] package, string password, out byte[] info)
+        {
+            byte[] salt = Random(16);
+            uint keySize = 128;
+            byte[] key = DeriveStandardKey(password, salt, keySize);
+            byte[] verifier = Random(16);
+            byte[] encryptedVerifier = AesEcb(verifier, key, true);
+            byte[] verifierHash = Hash("SHA1", verifier);
+            byte[] paddedHash = Pad(verifierHash, 16);
+            byte[] encryptedHash = AesEcb(paddedHash, key, true);
+
+            byte[] plain = Pad(package, 16);
+            byte[] encryptedPayload = AesEcb(plain, key, true);
+            byte[] encrypted = new byte[8 + encryptedPayload.Length];
+            Buffer.BlockCopy(BitConverter.GetBytes(package.Length), 0, encrypted, 0, 4);
+            Buffer.BlockCopy(encryptedPayload, 0, encrypted, 8, encryptedPayload.Length);
+
+            string csp = "Microsoft Enhanced RSA and AES Cryptographic Provider";
+            byte[] cspBytes = Encoding.Unicode.GetBytes(csp + "\0");
+            int headerSize = 32 + cspBytes.Length;
+            using (MemoryStream output = new MemoryStream())
+            {
+                BinaryWriter writer = new BinaryWriter(output);
+                writer.Write((ushort)4); writer.Write((ushort)2);
+                writer.Write((uint)0x24);
+                writer.Write((uint)headerSize);
+                writer.Write((uint)0x24);
+                writer.Write((uint)0);
+                writer.Write((uint)0x660E);
+                writer.Write((uint)0x8004);
+                writer.Write(keySize);
+                writer.Write((uint)0x18);
+                writer.Write((uint)0);
+                writer.Write((uint)0);
+                writer.Write(cspBytes);
+                writer.Write((uint)16);
+                writer.Write(salt);
+                writer.Write(encryptedVerifier);
+                writer.Write((uint)20);
+                writer.Write(encryptedHash);
+                info = output.ToArray();
+            }
+            return encrypted;
         }
 
         private static byte[] EncryptAgile(byte[] package, string password, out byte[] info)
