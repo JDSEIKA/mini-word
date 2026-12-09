@@ -295,6 +295,21 @@ try {
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "object preservation smoke failed" }
 
+    $passwordTest = Join-Path $PSScriptRoot "PasswordDocxSmoke.cs"
+    $passwordExe = Join-Path $tmp "PasswordDocxSmoke.exe"
+    & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `
+        "/out:$passwordExe" `
+        /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
+        $source $passwordTest
+    if ($LASTEXITCODE -ne 0) { throw "password docx smoke compile failed" }
+    Push-Location $root
+    try { & $passwordExe }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "password docx smoke failed" }
+
+    & (Join-Path $PSScriptRoot "WordPasswordSmoke.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "Word password smoke failed" }
+
     $securityTest = Join-Path $PSScriptRoot "SecuritySmoke.cs"
     $securityExe = Join-Path $tmp "SecuritySmoke.exe"
     & $csc /nologo /warn:4 /codepage:65001 /target:exe /main:P `

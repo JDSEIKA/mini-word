@@ -49,6 +49,8 @@ namespace WordPadClone
         private ToolStripComboBox _spellLanguageBox;
         private string _path = string.Empty;
         private DocumentFormat _format = DocumentFormat.Docx;
+        private bool _encrypted;
+        private string _password = string.Empty;
         private bool _dirty;
         private int _printPage;
         private bool _updatingToolbar;
@@ -1784,7 +1786,35 @@ namespace WordPadClone
             try
             {
                 DocumentFormat format = DocumentFormats.Detect(path);
-                DocumentModel model = DocumentFormats.ReadModel(path, format);
+                DocumentModel model;
+                string usedPassword = null;
+                if (EncryptedDocx.IsEncrypted(path))
+                {
+                    while (true)
+                    {
+                        using (PasswordDialog passwordDialog = new PasswordDialog("Documento protegido", false))
+                        {
+                            if (passwordDialog.ShowDialog(this) != DialogResult.OK) return;
+                            usedPassword = passwordDialog.Password;
+                            try
+                            {
+                                model = DocumentFormats.ReadModelEncrypted(path, usedPassword);
+                                break;
+                            }
+                            catch (System.Security.Cryptography.CryptographicException)
+                            {
+                                MessageBox.Show(this, "La contraseña no es correcta.", "Mini Word",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    model = DocumentFormats.ReadModel(path, format);
+                }
+                _encrypted = usedPassword != null;
+                _password = usedPassword ?? string.Empty;
                 if (format == DocumentFormat.Doc && !model.UnsupportedFeatures.Contains("Formato DOC 97-2003 (importación)"))
                     model.UnsupportedFeatures.Add("Formato DOC 97-2003 (importación)");
                 _editor.Document = model;
@@ -1858,7 +1888,10 @@ namespace WordPadClone
                 switch (format)
                 {
                     case DocumentFormat.Docx:
-                        DocumentFormats.SaveDocx(path, _editor.Document);
+                        if (_encrypted && !string.IsNullOrEmpty(_password))
+                            DocumentFormats.SaveDocxEncrypted(path, _editor.Document, _password);
+                        else
+                            DocumentFormats.SaveDocx(path, _editor.Document);
                         break;
                     case DocumentFormat.Odt:
                         DocumentFormats.SaveOdt(path, _editor.Document);

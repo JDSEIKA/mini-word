@@ -171,6 +171,40 @@ namespace WordPadClone.Formats
             });
         }
 
+        public static DocumentModel ReadModelEncrypted(string path, string password)
+        {
+            byte[] package = EncryptedDocx.Decrypt(path, password);
+            string temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)),
+                "MiniWord-Decrypt-" + Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                File.WriteAllBytes(temporary, package);
+                return DocxFormat.Read(temporary);
+            }
+            finally
+            {
+                try { File.Delete(temporary); } catch { }
+            }
+        }
+
+        public static void SaveDocxEncrypted(string path, DocumentModel model, string password)
+        {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            string plain = Path.Combine(directory, "MiniWord-Plain-" + Guid.NewGuid().ToString("N") + ".docx");
+            string encrypted = Path.Combine(directory, "MiniWord-Enc-" + Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                SaveDocx(plain, model);
+                EncryptedDocx.Encrypt(encrypted, File.ReadAllBytes(plain), password);
+                File.Copy(encrypted, path, true);
+            }
+            finally
+            {
+                try { File.Delete(plain); } catch { }
+                try { File.Delete(encrypted); } catch { }
+            }
+        }
+
         public static void SaveOdt(string path, DocumentModel model)
         {
             AtomicFile.Save(path, delegate(string temporary)
