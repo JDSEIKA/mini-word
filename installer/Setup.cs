@@ -182,6 +182,30 @@ internal static class Installer
                 catch { }
             }
         }
+
+        try
+        {
+            using (RegistryKey key = Registry.LocalMachine.CreateSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MiniWord"))
+            {
+                key.SetValue("DisplayName", "Mini Word");
+                key.SetValue("DisplayVersion", "0.0.61");
+                key.SetValue("Publisher", "Mini Word");
+                key.SetValue("InstallLocation", directory);
+                key.SetValue("DisplayIcon", exe);
+                key.SetValue("UninstallString", "\"" + uninstall + "\"");
+                key.SetValue("QuietUninstallString", "\"" + uninstall + "\" /S");
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+        }
+        catch
+        {
+        }
+
+        File.WriteAllText(Path.Combine(directory, "VERSION.txt"),
+            "Mini Word 0.0.61 Beta (" + DateTime.Now.ToString("yyyy-MM-dd") + ")",
+            new System.Text.UTF8Encoding(false));
     }
 
     private static void Extract(string resource, string target)
